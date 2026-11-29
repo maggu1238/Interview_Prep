@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #0f1117; color: #e0e0e0; padding: 32px; min-height: 100vh; }
+  .page-title { text-align: center; font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 6px; letter-spacing: -0.3px; }
+  .page-subtitle { text-align: center; font-size: 13px; color: #888; margin-bottom: 28px; }
+  .container { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+  .box { border-radius: 10px; padding: 16px 20px; position: relative; }
+  .box-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 8px; display: block; }
+  .box-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .box-detail { font-size: 12px; line-height: 1.6; color: #aaa; }
+  .box-detail strong { color: #ddd; font-weight: 600; }
+  .annotation { font-size: 10.5px; color: #888; font-style: italic; margin-top: 6px; line-height: 1.5; }
+  .arrow-down { text-align: center; font-size: 20px; color: #555; line-height: 1; padding: 2px 0; }
+  code { font-family: 'SF Mono','Fira Code',monospace; font-size: 10.5px; color: #d4b84a; }
+
+  .phase-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: #666; text-align: center; margin: 6px 0 2px; }
+
+  .source { background: linear-gradient(135deg, #241a10, #1a1510); border: 1.5px solid #6b4f1e; text-align: center; max-width: 620px; margin: 0 auto; }
+  .source .box-label { color: #d4a537; }
+  .source .box-title { color: #f0c75e; }
+
+  .kafka { background: linear-gradient(135deg, #1a1020, #150d18); border: 1.5px solid #8e3050; }
+  .kafka .box-label { color: #e07a9a; }
+  .kafka .box-title { color: #f0a0b0; }
+  .partitions { display: flex; gap: 6px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+  .partition { background: #251520; border: 1px solid #6a3048; border-radius: 4px; padding: 3px 10px; font-size: 10px; color: #e0a0b8; font-family: 'SF Mono',monospace; }
+
+  .flink { background: linear-gradient(135deg, #0f2518, #0d1a12); border: 1.5px solid #1e7a3a; }
+  .flink .box-label { color: #27ae60; }
+  .flink .box-title { color: #5dd88a; }
+  .flink-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin-top: 8px; }
+  .flink-grid .fg { font-size: 11px; color: #9ad0ac; line-height: 1.5; }
+  .flink-grid .fg strong { color: #cdeed8; }
+
+  .db-layer { background: #141620; border: 1.5px solid #333; padding: 18px 20px; }
+  .db-layer .box-label { color: #4a90d9; }
+  .db-title { font-size: 14px; font-weight: 700; color: #7ab8f5; margin-bottom: 2px; }
+  .db-sub { font-size: 11px; color: #5580aa; margin-bottom: 12px; }
+  .win-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+  .win-box { background: #111830; border: 1px solid #2a4a7a; border-radius: 6px; padding: 10px; text-align: center; }
+  .win-box .w-title { font-size: 11px; font-weight: 700; color: #7ab8f5; margin-bottom: 3px; }
+  .win-box .w-detail { font-size: 9.5px; color: #667; line-height: 1.4; }
+
+  .cron { background: linear-gradient(135deg, #1f1528, #1a1225); border: 1.5px solid #6c3d8e; text-align: center; max-width: 640px; margin: 0 auto; }
+  .cron .box-label { color: #b07acc; }
+  .cron .box-title { color: #d4a5f0; }
+
+  .cache { background: #251515; border: 2px solid #c0392b; text-align: center; max-width: 480px; margin: 0 auto; }
+  .cache .box-label { color: #f5a0a0; }
+  .cache .box-title { color: #f5a0a0; }
+
+  .api-row { display: flex; gap: 12px; justify-content: center; align-items: center; }
+  .gateway { background: linear-gradient(135deg, #1a1d28, #151820); border: 1.5px solid #3a3f55; text-align: center; padding: 12px 24px; border-radius: 10px; }
+  .gateway .box-title { font-size: 13px; color: #ccc; }
+  .topk-svc { background: #111830; border: 1.5px solid #2a4a7a; text-align: center; padding: 12px 24px; border-radius: 10px; }
+  .topk-svc .box-title { font-size: 13px; color: #7ab8f5; }
+
+  .decisions { background: #18111a; border: 1.5px dashed #8e3050; padding: 20px 24px; }
+  .decisions-title { font-size: 15px; font-weight: 700; color: #f0a0b0; text-align: center; margin-bottom: 16px; }
+  .decisions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; }
+  .decision-item .d-title { font-size: 12px; font-weight: 700; color: #ddd; margin-bottom: 4px; }
+  .decision-item .d-reason { font-size: 11px; color: #999; line-height: 1.6; }
+  .decision-item .d-reason em { color: #bbb; font-style: normal; font-weight: 600; }
+
+  .note-box { background: #14161f; border: 1px solid #333; border-radius: 8px; padding: 14px 20px; text-align: center; }
+  .note-box .nb-title { font-size: 12px; font-weight: 700; color: #aaa; margin-bottom: 6px; }
+  .note-box .nb-detail { font-size: 11px; color: #777; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<div class="page-title">YouTube Top-K — High-Level Design</div>
+<div class="page-subtitle">~700K views/sec · ~3.6B videos · 64 GB/window · tumbling hour/day/month/all-time · K≤1000 · reads 10s of ms · ≤1-min delay (the master key)</div>
+
+<div class="container">
+
+  <div class="phase-label">Ingestion / Write Path</div>
+
+  <!-- Source -->
+  <div class="source box">
+    <span class="box-label">Upstream (assumed) — nothing hard happens here</span>
+    <div class="box-title">Video-serving system emits view events</div>
+    <div class="box-detail">~700K/sec firehose of VideoIDs · publishes to Kafka · endpoint assumed away (boilerplate)</div>
+  </div>
+
+  <div class="arrow-down">↓</div>
+
+  <!-- Kafka -->
+  <div class="kafka box">
+    <span class="box-label">Buffer + replayable log</span>
+    <div class="box-title">Kafka — ViewEvent topic · PARTITIONED BY videoID</div>
+    <div class="box-detail">Absorbs the firehose · replicated across brokers · retention &gt; recovery window (the durability floor) · all of a video's views land in one ordered partition</div>
+    <div class="partitions">
+      <span class="partition">P0</span><span class="partition">P1</span><span class="partition">P2</span><span class="partition">…</span><span class="partition">Pn</span>
+    </div>
+  </div>
+
+  <div class="arrow-down">↓ &nbsp; each partition = all views for its subset of videos</div>
+
+  <!-- Flink -->
+  <div class="flink box">
+    <span class="box-label">Stream aggregation — reads Kafka DIRECTLY (no CDC)</span>
+    <div class="box-title">Flink — Window Aggregation + Batching</div>
+    <div class="flink-grid">
+      <div class="fg"><strong>keyBy(videoId)</strong> · tumbling windows: minute→hour→day→month</div>
+      <div class="fg"><strong>Watermark ~30s</strong> (BoundedOutOfOrderness) — waits for late events, &lt; 1-min SLA</div>
+      <div class="fg"><strong>BATCH</strong> — sums many views/video/window → collapses 700K/s into a trickle → shards 70→5–10</div>
+      <div class="fg"><strong>Checkpoint</strong> state + Kafka offset (atomic) → exactly-once, rewind+replay on crash</div>
+    </div>
+    <div class="annotation">Why Flink over plain code: windowing + late-events + fault-tolerant state — the correctness machinery, not raw speed. (Sink must be idempotent — deep dive.)</div>
+  </div>
+
+  <div class="arrow-down">↓ &nbsp; batched summed writes (one row per video per window)</div>
+
+  <!-- DB -->
+  <div class="db-layer box">
+    <span class="box-label">Storage — aggregated counts, NOT raw views</span>
+    <div class="db-title">Views DB (Postgres) — SHARDED BY videoID (~5–10 shards)</div>
+    <div class="db-sub">One live aggregate per window, index on views → each read is an O(k) index walk. Write-amp ×4 (move work reads→writes).</div>
+    <div class="win-grid">
+      <div class="win-box"><div class="w-title">LastHour</div><div class="w-detail">(videoId, views)<br>index on views</div></div>
+      <div class="win-box"><div class="w-title">LastDay</div><div class="w-detail">(videoId, views)<br>index on views</div></div>
+      <div class="win-box"><div class="w-title">LastMonth</div><div class="w-detail">(videoId, views)<br>index on views</div></div>
+      <div class="win-box"><div class="w-title">AllTime</div><div class="w-detail">(videoId, views)<br>index on views</div></div>
+    </div>
+  </div>
+
+  <div class="phase-label">Read Path — must answer in 10s of ms</div>
+
+  <!-- Cron -->
+  <div class="cron box">
+    <span class="box-label">Precompute — decouples computation from read volume</span>
+    <div class="box-title">Top-K Cron — scatter-gather each shard's top-K + MERGE per window</div>
+    <div class="box-detail">Runs on an interval (not per request) · warms the cache AHEAD of expiry · DB load constant + tiny regardless of read traffic · merge provably correct (global-top-K ∈ its shard's top-K)</div>
+  </div>
+
+  <div class="arrow-down">↓ writes precomputed top-K per window</div>
+
+  <!-- Cache -->
+  <div class="cache box">
+    <span class="box-label">Serves ALL reads</span>
+    <div class="box-title">Cache (Redis) — key <code>topk:{window}:{ts}</code>, TTL hours</div>
+    <div class="box-detail">Long TTL = serve slightly-stale if cron is late · request coalescing on a true miss</div>
+  </div>
+
+  <div class="arrow-down">↑ reads ONLY from cache (never hits DB/shards/Flink/cron on the hot path)</div>
+
+  <!-- API -->
+  <div class="api-row">
+    <div class="gateway"><div class="box-title">API Gateway</div></div>
+    <div style="color:#555;">→</div>
+    <div class="topk-svc"><div class="box-title">Top-K Service</div></div>
+    <div style="color:#555;">→</div>
+    <div style="font-size:11px; color:#888;"><code>GET /views/top-k?window=&amp;k=</code></div>
+  </div>
+
+  <!-- Decisions -->
+  <div class="decisions box">
+    <div class="decisions-title">Key Decisions &amp; Why</div>
+    <div class="decisions-grid">
+      <div class="decision-item">
+        <div class="d-title">Aggregate the firehose (not live-sort)</div>
+        <div class="d-reason">
+          Per-event ZADD on 3.6B videos at 700K/s = wrong SHAPE (throughput + size both break).<br>
+          <em>The 1-min delay is the master key</em> → unlocks batching + precompute.
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Partition + shard by videoID</div>
+        <div class="d-reason">
+          Unit of work = "count a video" → co-locate its views in one lane → <em>coordination-free
+          aggregation + batching</em>. Cost: top-K = scatter-gather + merge (cheap, K≤1000).
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Kafka → Flink (no CDC)</div>
+        <div class="d-reason">
+          Source is a raw event stream, not a DB → aggregate BEFORE the DB.<br>
+          Flink = windowing + watermarks + checkpointed exactly-once (state+offset atomic).
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Store counts, not raw views</div>
+        <div class="d-reason">
+          Product only needs totals → aggregate. (Store raw only if you need per-individual<br>
+          answers: who/dedup/undo/audit — that's why <em>likes</em> are stored individually.)
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">One aggregate per window</div>
+        <div class="d-reason">
+          Never re-sum finest at query time (hundreds of GB → minutes). Maintain each window
+          live (fast reads, write-amp ×4) or roll up coarse-from-fine (staler, less work).
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Cron precompute + cache (not cache-on-miss)</div>
+        <div class="d-reason">
+          Cache-on-miss → <em>stampede/cliff</em> (millions miss at once → DB crushed + SLA blown).<br>
+          Cron fills ahead of expiry → reads are pure lookups, DB load constant.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Distinction + variants -->
+  <div class="note-box box">
+    <div class="nb-title">The Sharpest Distinction &amp; Variants</div>
+    <div class="nb-detail">
+      <strong>Scatter-gather: fine for top-K, fatal for rank/full-sort</strong> — top-K = bounded, locally-detectable slice; rank/sort = global count/order with no local slice. Decided by the QUERY's nature, not SLA/size. (Same reason hash-partition broke leaderboard rank.) &nbsp;|&nbsp;
+      <strong>Variants:</strong> fully-Flink (top-K in Flink state → cache, drop Postgres+cron; elegant, interview-risky) · OLAP (Druid/Pinot/ClickHouse) for arbitrary windows · CMS+heap for approximate. &nbsp;|&nbsp;
+      <strong>Time-series DBs fail</strong> (billions of series = high cardinality → top() scans).
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

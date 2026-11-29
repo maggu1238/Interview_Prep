@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: #0f1117;
+    color: #e0e0e0;
+    padding: 32px;
+    min-height: 100vh;
+  }
+
+  .page-title {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 6px;
+    letter-spacing: -0.3px;
+  }
+  .page-subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 32px;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ── Shared box styles ── */
+  .box {
+    border-radius: 10px;
+    padding: 16px 20px;
+    position: relative;
+  }
+  .box-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-bottom: 8px;
+    display: block;
+  }
+  .box-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .box-detail {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #aaa;
+  }
+  .box-detail strong { color: #ddd; font-weight: 600; }
+
+  .annotation {
+    font-size: 10.5px;
+    color: #888;
+    font-style: italic;
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+
+  /* ── Arrow connectors ── */
+  .arrow-down {
+    text-align: center;
+    font-size: 20px;
+    color: #555;
+    line-height: 1;
+    padding: 2px 0;
+  }
+  .arrow-split {
+    display: flex;
+    justify-content: center;
+    gap: 300px;
+    padding: 2px 0;
+  }
+  .arrow-split span {
+    font-size: 18px;
+    color: #555;
+  }
+
+  /* ── Client ── */
+  .client {
+    background: #1a1d28;
+    border: 1.5px solid #3a3f55;
+    text-align: center;
+    max-width: 240px;
+    margin: 0 auto;
+    border-radius: 24px;
+    padding: 10px 28px;
+  }
+  .client .box-title { font-size: 14px; color: #ccc; }
+
+  /* ── CDN ── */
+  .cdn {
+    background: linear-gradient(135deg, #2a1f0a, #1e1a12);
+    border: 1.5px solid #6b4f1e;
+    text-align: center;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+  .cdn .box-label { color: #d4a537; }
+  .cdn .box-title { color: #f0c75e; }
+
+  /* ── API Gateway ── */
+  .gateway {
+    background: linear-gradient(135deg, #1f1528, #1a1225);
+    border: 1.5px solid #6c3d8e;
+    text-align: center;
+    max-width: 540px;
+    margin: 0 auto;
+  }
+  .gateway .box-label { color: #b07acc; }
+  .gateway .box-title { color: #d4a5f0; }
+
+  /* ── Two-column layout ── */
+  .split-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  /* ── Read path ── */
+  .read-path {
+    background: linear-gradient(135deg, #0f1a2e, #0d1520);
+    border: 1.5px solid #1e4a7a;
+  }
+  .read-path .box-label { color: #4a90d9; }
+  .read-path .box-title { color: #7ab8f5; }
+
+  /* ── Write path ── */
+  .write-path {
+    background: linear-gradient(135deg, #0f2518, #0d1a12);
+    border: 1.5px solid #1e7a3a;
+  }
+  .write-path .box-label { color: #27ae60; }
+  .write-path .box-title { color: #5dd88a; }
+
+  /* ── DB Layer ── */
+  .db-layer {
+    background: #141620;
+    border: 1.5px solid #333;
+    padding: 20px;
+  }
+  .db-layer .box-label { color: #e74c3c; }
+  .db-layer-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #f5a0a0;
+    margin-bottom: 4px;
+  }
+  .db-layer-subtitle {
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 16px;
+  }
+
+  .db-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .replica-box {
+    background: #111830;
+    border: 1.5px solid #2a4a7a;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .replica-box .r-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #7ab8f5;
+    margin-bottom: 3px;
+  }
+  .replica-box .r-az {
+    font-size: 10px;
+    color: #5580aa;
+    margin-bottom: 6px;
+  }
+  .replica-box .r-detail {
+    font-size: 10px;
+    color: #778;
+    line-height: 1.5;
+  }
+
+  .primary-box {
+    background: #251515;
+    border: 2px solid #c0392b;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .primary-box .r-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #f5a0a0;
+    margin-bottom: 3px;
+  }
+  .primary-box .r-az {
+    font-size: 10px;
+    color: #aa5555;
+    margin-bottom: 6px;
+  }
+  .primary-box .r-detail {
+    font-size: 10px;
+    color: #aa7777;
+    line-height: 1.5;
+  }
+
+  .wal-arrow {
+    text-align: center;
+    font-size: 11px;
+    color: #e74c3c;
+    padding: 8px 0 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .schema-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .schema-box {
+    background: #1a1a10;
+    border: 1px solid #5a5020;
+    border-radius: 6px;
+    padding: 10px 14px;
+  }
+  .schema-box .s-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #d4b84a;
+    margin-bottom: 3px;
+  }
+  .schema-box .s-cols {
+    font-size: 10.5px;
+    color: #998;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+  }
+
+  /* ── Decisions ── */
+  .decisions {
+    background: #18111a;
+    border: 1.5px dashed #8e3050;
+    padding: 20px 24px;
+  }
+  .decisions-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #f0a0b0;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .decisions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 32px;
+  }
+  .decision-item { }
+  .decision-item .d-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #ddd;
+    margin-bottom: 4px;
+  }
+  .decision-item .d-reason {
+    font-size: 11px;
+    color: #999;
+    line-height: 1.6;
+  }
+  .decision-item .d-reason em {
+    color: #bbb;
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  /* ── Multi-region footer ── */
+  .multi-region {
+    background: linear-gradient(135deg, #1a1528, #151020);
+    border: 1.5px solid #5a3d8e;
+    text-align: center;
+    padding: 14px 20px;
+  }
+  .multi-region .box-title { color: #c9a0f0; font-size: 13px; }
+  .multi-region .box-detail { color: #887aaa; font-size: 11px; }
+
+  .step-nums {
+    display: inline-block;
+    background: #223;
+    color: #7ab8f5;
+    border-radius: 3px;
+    padding: 0 5px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-right: 3px;
+  }
+  .step-nums.green {
+    background: #132;
+    color: #5dd88a;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-title">Yelp / Proximity Service — HLD</div>
+<div class="page-subtitle">100M DAU · 200M businesses · 5K search QPS · ~60 writes/sec · next-day write SLA</div>
+
+<div class="container">
+
+  <!-- Client -->
+  <div class="client box">
+    <div class="box-title">📱 Mobile Client</div>
+  </div>
+
+  <div class="arrow-down">↓</div>
+
+  <!-- CDN -->
+  <div class="cdn box">
+    <span class="box-label">Layer 1 — Hot-Spot Defense</span>
+    <div class="box-title">CDN / Edge Cache</div>
+    <div class="box-detail">Geohash-keyed, 30s TTL · only activates on viral spikes · absorbs duplicate queries before they hit backend</div>
+  </div>
+
+  <div class="arrow-down">↓</div>
+
+  <!-- API Gateway -->
+  <div class="gateway box">
+    <span class="box-label">Cross-cutting concerns</span>
+    <div class="box-title">API Gateway + Load Balancer</div>
+    <div class="box-detail">Authentication · rate limiting · request validation · routes reads → LBS, writes → Business Service</div>
+  </div>
+
+  <div class="arrow-split"><span style="color:#4a90d9">↙ reads</span><span style="color:#27ae60">writes ↘</span></div>
+
+  <!-- Read / Write split -->
+  <div class="split-row">
+
+    <!-- READ PATH -->
+    <div class="read-path box">
+      <span class="box-label">Read Path — ~5,000 QPS</span>
+      <div class="box-title">LBS Cluster (stateless × N)</div>
+      <div class="box-detail" style="margin-top:8px">
+        <span class="step-nums">1</span> Radius → geohash length from config table<br>
+        <span class="step-nums">2</span> Compute user's geohash + <strong>8 neighbours = 9 cells</strong><br>
+        <span class="step-nums">3</span> Single query to <strong>read replica</strong>: JOIN geo_index + business, filter by geohash IN (9) + category + rating<br>
+        <span class="step-nums">4</span> Post-filter by <strong>Haversine distance ≤ radius</strong><br>
+        <span class="step-nums">5</span> Return top 20 + pagination cursor
+      </div>
+      <div class="annotation">
+        Stateless → clone freely. Any box serves any request.<br>
+        Scale by adding instances behind LB — linear throughput.
+      </div>
+    </div>
+
+    <!-- WRITE PATH -->
+    <div class="write-path box">
+      <span class="box-label">Write Path — ~60 writes/sec</span>
+      <div class="box-title">Business Service (stateless)</div>
+      <div class="box-detail" style="margin-top:8px">
+        <span class="step-nums green">1</span> Validate input<br>
+        <span class="step-nums green">2</span> Compute <strong>geohash(lat, long)</strong> at finest precision (len 6)<br>
+        <span class="step-nums green">3</span> Open <strong>transaction</strong> on primary:<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;INSERT → business table<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;INSERT → geospatial_index table<br>
+        <span class="step-nums green">4</span> COMMIT → return 200 OK
+      </div>
+      <div class="annotation">
+        Transaction guarantees atomicity: both tables or neither.<br>
+        No separate index rebuild — geohash is just a DB column.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- DB Layer -->
+  <div class="db-layer box">
+    <span class="box-label">Database Layer</span>
+    <div class="db-layer-title">Primary + Read Replicas (NOT sharded — geo-index is only ~4 GB)</div>
+    <div class="db-layer-subtitle">Entire index fits in buffer pool → reads served from RAM, not disk. Replicas solve read volume; sharding solves size (not needed here).</div>
+
+    <div class="db-grid">
+      <div class="replica-box">
+        <div class="r-title">Read Replica 1</div>
+        <div class="r-az">AZ-1</div>
+        <div class="r-detail">Full index in<br>buffer pool<br>→ reads from RAM</div>
+      </div>
+      <div class="replica-box">
+        <div class="r-title">Read Replica 2</div>
+        <div class="r-az">AZ-2</div>
+        <div class="r-detail">Full index in<br>buffer pool<br>→ reads from RAM</div>
+      </div>
+      <div class="replica-box">
+        <div class="r-title">Read Replica N</div>
+        <div class="r-az">AZ-3</div>
+        <div class="r-detail">Full index in<br>buffer pool<br>→ reads from RAM</div>
+      </div>
+      <div class="primary-box">
+        <div class="r-title">⬤ PRIMARY</div>
+        <div class="r-az">AZ-1 (failover → AZ-2)</div>
+        <div class="r-detail">All writes land here<br>WAL streams to replicas<br>Auto-failover on crash</div>
+      </div>
+    </div>
+
+    <div class="wal-arrow">◄━━ WAL streaming (async, sub-second lag) ━━ next-day SLA tolerates brief inconsistency ━━►</div>
+
+    <div class="schema-row">
+      <div class="schema-box">
+        <div class="s-title">geospatial_index (Option B)</div>
+        <div class="s-cols">geohash | business_id</div>
+        <div style="font-size:10px;color:#776;margin-top:3px">One row per pair → no lock contention on dense cells</div>
+      </div>
+      <div class="schema-box">
+        <div class="s-title">business</div>
+        <div class="s-cols">business_id | name | category | lat | long | rating | ...</div>
+        <div style="font-size:10px;color:#776;margin-top:3px">Compound index (geohash, category) for density taming</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Key Decisions -->
+  <div class="decisions box">
+    <div class="decisions-title">Key Decisions &amp; Why</div>
+    <div class="decisions-grid">
+      <div class="decision-item">
+        <div class="d-title">Geohash over Quadtree</div>
+        <div class="d-reason">
+          Just a DB column → inherits replication, recovery for free.<br>
+          <em>No startup rebuild</em>; writes instantly queryable.<br>
+          Dynamic radius at read time via prefix length.
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Schema Option B (1 row per pair)</div>
+        <div class="d-reason">
+          No read-modify-write → <em>no lock contention</em> on dense cells.<br>
+          INSERT/DELETE are independent; concurrent writes never conflict.
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Replicas over Sharding</div>
+        <div class="d-reason">
+          Index ~4 GB → fits on one machine (<em>no size problem</em>).<br>
+          9-cell query always hits one box → <em>no scatter-gather</em>.<br>
+          Scale reads by cloning replicas; scale at ceiling via cascading.
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Cache only on demand</div>
+        <div class="d-reason">
+          Buffer pool already serves from RAM → cache adds little normally.<br>
+          <em>Geohash-keyed</em> cache activates on viral hot-spots (CDN + Redis).<br>
+          Raw (lat, long) keys useless — coordinates never repeat.
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">LBS + Business Service split</div>
+        <div class="d-reason">
+          Reads (5K QPS) scale independently from writes (60/sec).<br>
+          <em>Stateless LBS</em> clones linearly; write path stays small.<br>
+          Read spike can't threaten writes — failure isolation.
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Eventual consistency (next-day SLA)</div>
+        <div class="d-reason">
+          Async replication lag (sub-second) ≪ next-day tolerance.<br>
+          Failover loses at most seconds of writes — owners retry.<br>
+          Enables all cheap scaling: replicas, CDN caching, async WAL.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-region -->
+  <div class="multi-region box">
+    <div class="box-title">Multi-Region: deploy this entire stack per region (US / EU / Asia)</div>
+    <div class="box-detail" style="margin-top:4px">Proximity search is inherently geo-partitioned — Tokyo users only need Japanese data. Each region: own primary + replicas. Overlap zones at borders (25km buffer replicated to adjacent region). Routing by user's current location via DNS/anycast.</div>
+  </div>
+
+</div>
+
+</body>
+</html>

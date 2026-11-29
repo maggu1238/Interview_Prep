@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticketmaster — Final HLD</title>
+<style>
+  body { margin: 0; background: #0a0a0a; font-family: 'Inter', system-ui, sans-serif; display: flex; justify-content: center; padding: 20px; }
+  svg text { font-family: 'Inter', system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1320 1050" width="1320" height="1050">
+  <defs>
+    <marker id="ah-blue" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5b86e5"/></marker>
+    <marker id="ah-red" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#ff6b6b"/></marker>
+    <marker id="ah-orange" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#ffa726"/></marker>
+    <marker id="ah-teal" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#26c6da"/></marker>
+    <marker id="ah-green" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#66bb6a"/></marker>
+    <marker id="ah-purple" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#ce93d8"/></marker>
+    <marker id="ah-pink" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f06292"/></marker>
+    <marker id="ah-grey" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#888"/></marker>
+  </defs>
+
+  <!-- ===== TITLE ===== -->
+  <text x="660" y="35" text-anchor="middle" fill="#e0e0e0" font-size="22" font-weight="700">Ticketmaster — Final High-Level Design</text>
+  <text x="660" y="58" text-anchor="middle" fill="#666" font-size="12">View · Search · Book · Virtual Queue · SSE Push · Elasticsearch + CDC</text>
+
+  <!-- ===== SECTION LABELS ===== -->
+  <text x="30" y="90" fill="#444" font-size="10" font-weight="600" letter-spacing="1.5">CLIENT LAYER</text>
+  <text x="30" y="238" fill="#444" font-size="10" font-weight="600" letter-spacing="1.5">GATEWAY</text>
+  <text x="30" y="380" fill="#444" font-size="10" font-weight="600" letter-spacing="1.5">SERVICE LAYER</text>
+  <text x="30" y="590" fill="#444" font-size="10" font-weight="600" letter-spacing="1.5">DATA LAYER</text>
+
+  <!-- ============================================ -->
+  <!-- ROW 1: CLIENT + CDN                          -->
+  <!-- ============================================ -->
+
+  <rect x="120" y="100" width="170" height="80" rx="10" fill="#131325" stroke="#5b86e5" stroke-width="1.5"/>
+  <text x="205" y="130" text-anchor="middle" fill="#fff" font-size="14" font-weight="600">Client</text>
+  <text x="205" y="148" text-anchor="middle" fill="#888" font-size="10">Web / Mobile App</text>
+  <text x="205" y="163" text-anchor="middle" fill="#888" font-size="10">Stripe.js tokenization</text>
+
+  <rect x="380" y="108" width="140" height="60" rx="10" fill="#0a1a1a" stroke="#26c6da" stroke-width="1.5"/>
+  <text x="450" y="135" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">CDN</text>
+  <text x="450" y="153" text-anchor="middle" fill="#26c6da" font-size="10">Static assets + cached</text>
+
+  <!-- Client → CDN -->
+  <line x1="290" y1="135" x2="375" y2="135" stroke="#26c6da" stroke-width="1.5" marker-end="url(#ah-teal)"/>
+
+  <!-- SSE connection label (client ← Event Service, drawn later) -->
+
+  <!-- ============================================ -->
+  <!-- ROW 2: API GATEWAY                           -->
+  <!-- ============================================ -->
+
+  <rect x="270" y="250" width="190" height="90" rx="10" fill="#132013" stroke="#66bb6a" stroke-width="1.5"/>
+  <text x="365" y="280" text-anchor="middle" fill="#fff" font-size="14" font-weight="600">API Gateway</text>
+  <text x="365" y="300" text-anchor="middle" fill="#888" font-size="10">Authentication · Rate Limiting</text>
+  <text x="365" y="315" text-anchor="middle" fill="#888" font-size="10">Routing · Load Balancing</text>
+
+  <!-- Client → Gateway -->
+  <line x1="205" y1="180" x2="330" y2="245" stroke="#5b86e5" stroke-width="1.5" marker-end="url(#ah-blue)"/>
+  <text x="245" y="210" fill="#5b86e5" font-size="9">REST</text>
+
+  <!-- ============================================ -->
+  <!-- ROW 3: SERVICES                              -->
+  <!-- ============================================ -->
+
+  <!-- Event Service -->
+  <rect x="60" y="400" width="170" height="65" rx="10" fill="#181830" stroke="#7c4dff" stroke-width="1.5"/>
+  <text x="145" y="428" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Event Service</text>
+  <text x="145" y="448" text-anchor="middle" fill="#888" font-size="10">GET /events/:eventId</text>
+
+  <!-- Search Service -->
+  <rect x="290" y="400" width="170" height="65" rx="10" fill="#181830" stroke="#7c4dff" stroke-width="1.5"/>
+  <text x="375" y="428" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Search Service</text>
+  <text x="375" y="448" text-anchor="middle" fill="#888" font-size="10">GET /search?term=...</text>
+
+  <!-- Queue Manager -->
+  <rect x="520" y="400" width="170" height="65" rx="10" fill="#200a20" stroke="#f06292" stroke-width="1.5"/>
+  <text x="605" y="428" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Queue Manager</text>
+  <text x="605" y="448" text-anchor="middle" fill="#f06292" font-size="10">Batch admit loop (5–10s)</text>
+
+  <!-- Booking Service -->
+  <rect x="750" y="400" width="170" height="65" rx="10" fill="#181830" stroke="#7c4dff" stroke-width="1.5"/>
+  <text x="835" y="428" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Booking Service</text>
+  <text x="835" y="448" text-anchor="middle" fill="#888" font-size="10">reserve() · confirm()</text>
+
+  <!-- Stripe -->
+  <rect x="1000" y="400" width="150" height="65" rx="10" fill="#0a2025" stroke="#26c6da" stroke-width="1.5"/>
+  <text x="1075" y="428" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Stripe</text>
+  <text x="1075" y="448" text-anchor="middle" fill="#26c6da" font-size="10">PaymentIntent + Webhook</text>
+
+  <!-- Gateway → Event Service -->
+  <line x1="300" y1="340" x2="175" y2="395" stroke="#5b86e5" stroke-width="1.5" marker-end="url(#ah-blue)"/>
+  <text x="220" y="362" fill="#5b86e5" font-size="9">view</text>
+
+  <!-- Gateway → Search Service -->
+  <line x1="350" y1="340" x2="365" y2="395" stroke="#66bb6a" stroke-width="1.5" marker-end="url(#ah-green)"/>
+  <text x="370" y="370" fill="#66bb6a" font-size="9">search</text>
+
+  <!-- Gateway → Queue Manager -->
+  <line x1="410" y1="340" x2="570" y2="395" stroke="#f06292" stroke-width="1.5" marker-end="url(#ah-pink)"/>
+  <text x="500" y="360" fill="#f06292" font-size="9">join queue</text>
+
+  <!-- Gateway → Booking Service -->
+  <line x1="440" y1="340" x2="790" y2="395" stroke="#ff6b6b" stroke-width="1.5" marker-end="url(#ah-red)"/>
+  <text x="640" y="355" fill="#ff6b6b" font-size="9">book / confirm</text>
+
+  <!-- Booking Service → Stripe -->
+  <line x1="920" y1="425" x2="995" y2="425" stroke="#26c6da" stroke-width="1.5" marker-end="url(#ah-teal)"/>
+  <text x="958" y="418" fill="#26c6da" font-size="9">create intent</text>
+
+  <!-- Stripe → Booking Service (webhook) -->
+  <line x1="1000" y1="448" x2="925" y2="448" stroke="#26c6da" stroke-width="1.5" marker-end="url(#ah-teal)"/>
+  <text x="958" y="460" fill="#26c6da" font-size="9">webhook</text>
+
+  <!-- Client ↔ Stripe.js -->
+  <path d="M290,150 Q310,150 310,170 L310,180 Q310,190 330,190 L1075,190 Q1095,190 1095,210 L1095,395" fill="none" stroke="#26c6da" stroke-width="1" stroke-dasharray="5,3" marker-end="url(#ah-teal)"/>
+  <text x="700" y="185" text-anchor="middle" fill="#26c6da" font-size="9">Stripe.js card tokenization (client-side, PCI compliant)</text>
+
+  <!-- SSE: Event Service → Client -->
+  <path d="M80,400 Q50,300 50,200 Q50,140 115,140" fill="none" stroke="#66bb6a" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#ah-green)"/>
+  <text x="28" y="270" fill="#66bb6a" font-size="9" writing-mode="tb">SSE seat updates</text>
+
+  <!-- SSE: Queue Manager → Client -->
+  <path d="M520,410 Q510,390 510,200 Q510,120 295,120" fill="none" stroke="#f06292" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#ah-pink)"/>
+  <text x="518" y="270" fill="#f06292" font-size="9">SSE position + "you're in"</text>
+
+  <!-- ============================================ -->
+  <!-- ROW 4: DATA STORES                           -->
+  <!-- ============================================ -->
+
+  <!-- Event Cache (Redis) -->
+  <rect x="60" y="530" width="170" height="65" rx="10" fill="#251e0a" stroke="#ffa726" stroke-width="1.5"/>
+  <text x="145" y="555" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Event Cache</text>
+  <text x="145" y="573" text-anchor="middle" fill="#ffa726" font-size="10">Redis — long TTL</text>
+  <text x="145" y="586" text-anchor="middle" fill="#888" font-size="9">event/venue/performer data</text>
+
+  <!-- Event Service → Cache -->
+  <line x1="145" y1="465" x2="145" y2="525" stroke="#ffa726" stroke-width="1.5" marker-end="url(#ah-orange)"/>
+  <text x="155" y="498" fill="#ffa726" font-size="9">read-through</text>
+
+  <!-- Elasticsearch -->
+  <rect x="290" y="530" width="170" height="65" rx="10" fill="#1e0a20" stroke="#ce93d8" stroke-width="1.5"/>
+  <text x="375" y="555" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Elasticsearch</text>
+  <text x="375" y="573" text-anchor="middle" fill="#ce93d8" font-size="10">Inverted index — full text</text>
+  <text x="375" y="586" text-anchor="middle" fill="#888" font-size="9">fuzzy search + relevance</text>
+
+  <!-- Search Service → ES -->
+  <line x1="375" y1="465" x2="375" y2="525" stroke="#ce93d8" stroke-width="1.5" marker-end="url(#ah-purple)"/>
+  <text x="385" y="498" fill="#ce93d8" font-size="9">query</text>
+
+  <!-- Virtual Queue (Redis ZSET) -->
+  <rect x="520" y="530" width="170" height="65" rx="10" fill="#200a15" stroke="#f06292" stroke-width="1.5"/>
+  <text x="605" y="555" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Virtual Queue</text>
+  <text x="605" y="573" text-anchor="middle" fill="#f06292" font-size="10">Redis ZSET — score=timestamp</text>
+  <text x="605" y="586" text-anchor="middle" fill="#888" font-size="9">queue:{eventId} + admitted set</text>
+
+  <!-- Queue Manager → Virtual Queue -->
+  <line x1="605" y1="465" x2="605" y2="525" stroke="#f06292" stroke-width="1.5" marker-end="url(#ah-pink)"/>
+  <text x="618" y="498" fill="#f06292" font-size="9">ZADD / ZRANGE / SCARD</text>
+
+  <!-- Ticket Lock (Redis) -->
+  <rect x="750" y="530" width="170" height="65" rx="10" fill="#251e0a" stroke="#ffa726" stroke-width="1.5"/>
+  <text x="835" y="555" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Ticket Lock</text>
+  <text x="835" y="573" text-anchor="middle" fill="#ffa726" font-size="10">Redis — SET NX EX 600</text>
+  <text x="835" y="586" text-anchor="middle" fill="#888" font-size="9">{lock:ticketId → bookingId}</text>
+
+  <!-- Booking Service → Ticket Lock -->
+  <line x1="835" y1="465" x2="835" y2="525" stroke="#ffa726" stroke-width="1.5" marker-end="url(#ah-orange)"/>
+  <text x="848" y="498" fill="#ffa726" font-size="9">acquire / release</text>
+
+  <!-- Redis Pub/Sub -->
+  <rect x="1000" y="530" width="150" height="65" rx="10" fill="#251e0a" stroke="#ffa726" stroke-width="1.5"/>
+  <text x="1075" y="555" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Redis Pub/Sub</text>
+  <text x="1075" y="573" text-anchor="middle" fill="#ffa726" font-size="10">seatmap:{eventId}</text>
+  <text x="1075" y="586" text-anchor="middle" fill="#888" font-size="9">seat status change events</text>
+
+  <!-- Booking Service → Pub/Sub (publish) -->
+  <line x1="920" y1="455" x2="1020" y2="525" stroke="#ffa726" stroke-width="1.5" marker-end="url(#ah-orange)"/>
+  <text x="985" y="483" fill="#ffa726" font-size="9">PUBLISH</text>
+
+  <!-- Pub/Sub → Event Service (subscribe) -->
+  <path d="M1000,565 Q250,565 230,468" fill="none" stroke="#66bb6a" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#ah-green)"/>
+  <text x="620" y="558" fill="#66bb6a" font-size="9">SUBSCRIBE → push via SSE to clients</text>
+
+  <!-- Booking Service checks admitted set -->
+  <path d="M750,440 Q710,440 693,528" fill="none" stroke="#f06292" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ah-pink)"/>
+  <text x="700" y="490" fill="#f06292" font-size="8">check admitted set</text>
+
+  <!-- ============================================ -->
+  <!-- ROW 5: POSTGRESQL                            -->
+  <!-- ============================================ -->
+
+  <rect x="200" y="660" width="750" height="210" rx="12" fill="#150d0d" stroke="#ff6b6b" stroke-width="1.5"/>
+  <text x="575" y="688" text-anchor="middle" fill="#ff6b6b" font-size="15" font-weight="600">PostgreSQL</text>
+  <text x="575" y="703" text-anchor="middle" fill="#666" font-size="10">Source of truth — ACID transactions — Final arbiter for double-booking prevention</text>
+
+  <!-- Event -->
+  <rect x="220" y="718" width="120" height="70" rx="6" fill="#1f1212" stroke="#ff6b6b" stroke-width="1"/>
+  <text x="280" y="736" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">Event</text>
+  <text x="230" y="752" fill="#999" font-size="9">id, venueId</text>
+  <text x="230" y="764" fill="#999" font-size="9">performerId</text>
+  <text x="230" y="776" fill="#999" font-size="9">name, date, desc</text>
+
+  <!-- Venue -->
+  <rect x="360" y="718" width="120" height="70" rx="6" fill="#1f1212" stroke="#ff6b6b" stroke-width="1"/>
+  <text x="420" y="736" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">Venue</text>
+  <text x="370" y="752" fill="#999" font-size="9">id, location</text>
+  <text x="370" y="764" fill="#999" font-size="9">capacity</text>
+  <text x="370" y="776" fill="#999" font-size="9">seatMap (JSON)</text>
+
+  <!-- Ticket -->
+  <rect x="500" y="718" width="140" height="90" rx="6" fill="#1f1212" stroke="#ff6b6b" stroke-width="1"/>
+  <text x="570" y="736" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">Ticket</text>
+  <text x="510" y="752" fill="#999" font-size="9">id, eventId</text>
+  <text x="510" y="764" fill="#999" font-size="9">seat (section/row/num)</text>
+  <text x="510" y="776" fill="#999" font-size="9">price, booking_id</text>
+  <text x="510" y="790" fill="#999" font-size="9">status:</text>
+  <text x="555" y="800" fill="#ffa726" font-size="9" font-weight="600">AVAIL → RESERVED → BOOKED</text>
+
+  <!-- Booking -->
+  <rect x="660" y="718" width="140" height="90" rx="6" fill="#1f1212" stroke="#ff6b6b" stroke-width="1"/>
+  <text x="730" y="736" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">Booking</text>
+  <text x="670" y="752" fill="#999" font-size="9">id, userId</text>
+  <text x="670" y="764" fill="#999" font-size="9">ticketIds[]</text>
+  <text x="670" y="776" fill="#999" font-size="9">totalPrice</text>
+  <text x="670" y="790" fill="#999" font-size="9">status:</text>
+  <text x="710" y="800" fill="#ffa726" font-size="9" font-weight="600">PENDING → CONFIRMED</text>
+
+  <!-- Performer -->
+  <rect x="820" y="718" width="110" height="55" rx="6" fill="#1f1212" stroke="#ff6b6b" stroke-width="1"/>
+  <text x="875" y="736" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">Performer</text>
+  <text x="830" y="752" fill="#999" font-size="9">id, name</text>
+  <text x="830" y="764" fill="#999" font-size="9">description</text>
+
+  <!-- Safety net annotation -->
+  <rect x="500" y="820" width="300" height="35" rx="6" fill="none" stroke="#ffa726" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="650" y="838" text-anchor="middle" fill="#ffa726" font-size="10" font-weight="600">WHERE booking_id = ? AND status = 'RESERVED'</text>
+  <text x="650" y="850" text-anchor="middle" fill="#888" font-size="8">Conditional UPDATE — DB as final arbiter (belt &amp; suspenders)</text>
+
+  <!-- Cache → DB (cache miss) -->
+  <line x1="145" y1="595" x2="280" y2="655" stroke="#ffa726" stroke-width="1" stroke-dasharray="5,3" marker-end="url(#ah-orange)"/>
+  <text x="185" y="630" fill="#ffa726" font-size="9">cache miss</text>
+
+  <!-- CDC: DB → ES -->
+  <line x1="375" y1="660" x2="375" y2="600" stroke="#ce93d8" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#ah-purple)"/>
+  <text x="388" y="635" fill="#ce93d8" font-size="9">CDC sync</text>
+
+  <!-- Booking Service → DB -->
+  <line x1="835" y1="595" x2="700" y2="655" stroke="#ff6b6b" stroke-width="1.5" marker-end="url(#ah-red)"/>
+  <text x="790" y="623" fill="#ff6b6b" font-size="9">reserve / confirm</text>
+  <text x="790" y="635" fill="#888" font-size="8">(conditional UPDATE)</text>
+
+  <!-- Event Service → DB -->
+  <path d="M145,595 Q145,630 250,660" fill="none" stroke="#5b86e5" stroke-width="1.5" marker-end="url(#ah-blue)"/>
+  <text x="165" y="640" fill="#5b86e5" font-size="9">read events</text>
+
+  <!-- ============================================ -->
+  <!-- LEGEND                                       -->
+  <!-- ============================================ -->
+
+  <rect x="60" y="920" width="1200" height="100" rx="8" fill="#111" stroke="#333" stroke-width="1"/>
+  <text x="80" y="945" fill="#ccc" font-size="12" font-weight="600">Legend</text>
+
+  <!-- Row 1 -->
+  <line x1="80" y1="965" x2="110" y2="965" stroke="#5b86e5" stroke-width="2"/>
+  <text x="118" y="969" fill="#aaa" font-size="10">Read path (view)</text>
+
+  <line x1="250" y1="965" x2="280" y2="965" stroke="#ff6b6b" stroke-width="2"/>
+  <text x="288" y="969" fill="#aaa" font-size="10">Write path (booking)</text>
+
+  <line x1="440" y1="965" x2="470" y2="965" stroke="#ffa726" stroke-width="2"/>
+  <text x="478" y="969" fill="#aaa" font-size="10">Redis (cache / lock / pub-sub)</text>
+
+  <line x1="680" y1="965" x2="710" y2="965" stroke="#26c6da" stroke-width="2"/>
+  <text x="718" y="969" fill="#aaa" font-size="10">Payment (Stripe)</text>
+
+  <line x1="850" y1="965" x2="880" y2="965" stroke="#66bb6a" stroke-width="2"/>
+  <text x="888" y="969" fill="#aaa" font-size="10">Search + SSE push</text>
+
+  <line x1="1020" y1="965" x2="1050" y2="965" stroke="#f06292" stroke-width="2"/>
+  <text x="1058" y="969" fill="#aaa" font-size="10">Virtual queue</text>
+
+  <!-- Row 2 -->
+  <line x1="80" y1="990" x2="110" y2="990" stroke="#ce93d8" stroke-width="2" stroke-dasharray="5,3"/>
+  <text x="118" y="994" fill="#aaa" font-size="10">CDC / async sync</text>
+
+  <line x1="250" y1="990" x2="280" y2="990" stroke="#888" stroke-width="2" stroke-dasharray="5,3"/>
+  <text x="288" y="994" fill="#aaa" font-size="10">Dashed = async / fallback</text>
+
+  <!-- Flow summary -->
+  <text x="500" y="1007" fill="#666" font-size="9">BOOKING: Client → Gateway → [Queue gate] → Booking Svc → Redis Lock (NX EX) → Postgres (conditional UPDATE) → Stripe → Webhook → Postgres (BOOKED) → Pub/Sub → SSE</text>
+</svg>
+</body>
+</html>

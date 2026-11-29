@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #0f1117; color: #e0e0e0; padding: 28px; }
+  .page-title { text-align: center; font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 6px; letter-spacing: -0.3px; }
+  .page-subtitle { text-align: center; font-size: 12.5px; color: #888; margin-bottom: 22px; max-width: 1000px; margin-left:auto; margin-right:auto; line-height:1.5; }
+  .container { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  .svg-wrap { background: #121420; border: 1px solid #2a2f40; border-radius: 12px; padding: 10px; }
+  svg { width: 100%; height: auto; display: block; }
+
+  .legend, .decisions, .shard-layer, .note-box { border-radius: 10px; }
+  .section-title { font-size: 15px; font-weight: 700; text-align: center; margin-bottom: 14px; }
+
+  .legend { background: #14161f; border: 1px solid #333; padding: 18px 22px; }
+  .legend .section-title { color: #bbb; }
+  .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 36px; }
+  .legend-item { font-size: 11.5px; color: #aaa; line-height: 1.5; display:flex; gap:8px; }
+  .legend-item .num { font-weight:700; min-width: 18px; }
+  .legend-item em { color: #ccc; font-style: normal; font-weight: 600; }
+  .n-green { color:#2ecc71; } .n-blue { color:#5aa9f0; } .n-red { color:#e05a4a; } .n-neutral{ color:#9aa0b5; }
+
+  .shard-layer { background: #14161f; border: 1.5px solid #5a3d8e; padding: 18px 22px; }
+  .shard-layer .section-title { color: #c9a0f0; }
+  .shard-sub { font-size: 11px; color: #887aaa; text-align: center; margin: -8px 0 14px; }
+  .shard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .shard-col { background: #1a1420; border: 1px solid #4a3060; border-radius: 6px; padding: 12px 14px; }
+  .shard-col .sc-title { font-size: 11.5px; font-weight: 700; color: #d4a5f0; margin-bottom: 6px; }
+  .shard-col .sc-detail { font-size: 10.5px; color: #998; line-height: 1.6; }
+  .shard-col .sc-detail em { color: #ccc; font-style: normal; font-weight: 600; }
+  .vg { color:#5dd88a; font-weight:700; } .vb { color:#f5a0a0; font-weight:700; }
+
+  .decisions { background: #18111a; border: 1.5px dashed #8e3050; padding: 18px 24px; }
+  .decisions .section-title { color: #f0a0b0; }
+  .decisions-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px 28px; }
+  .decision-item .d-title { font-size: 11.5px; font-weight: 700; color: #ddd; margin-bottom: 4px; }
+  .decision-item .d-reason { font-size: 10.5px; color: #999; line-height: 1.55; }
+  .decision-item .d-reason em { color: #bbb; font-style: normal; font-weight: 600; }
+
+  .note-box { background: #14161f; border: 1px solid #333; padding: 14px 20px; text-align: center; }
+  .note-box .nb-title { font-size: 12px; font-weight: 700; color: #aaa; margin-bottom: 6px; }
+  .note-box .nb-detail { font-size: 10.8px; color: #777; line-height: 1.6; }
+  code { font-family: 'SF Mono','Fira Code',monospace; font-size: 10px; color: #d4b84a; }
+</style>
+</head>
+<body>
+
+<div class="page-title">Real-time Gaming Leaderboard — Final HLD</div>
+<div class="page-subtitle">5M DAU / 25M MAU · ~2,500 writes/sec peak · ~650 MB (one node) · monthly reset · forgiving SLA &nbsp;|&nbsp; @500M DAU: ~65 GB, ~250K writes/sec → shard. Numbered flows ①–⑨ explained in the legend.</div>
+
+<div class="container">
+
+  <div class="svg-wrap">
+  <svg viewBox="0 0 1180 740" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2ecc71"/></marker>
+      <marker id="ah-blue"  viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5aa9f0"/></marker>
+      <marker id="ah-red"   viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e05a4a"/></marker>
+      <marker id="ah-neutral" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa0b5"/></marker>
+    </defs>
+
+    <style>
+      .box { rx:9; ry:9; }
+      .bt { font: 700 13px Inter, sans-serif; }
+      .bd { font: 11px Inter, sans-serif; fill:#9aa; }
+      .lbl { font: 10px 'SF Mono', monospace; }
+      .numc { font: 700 11px Inter, sans-serif; fill:#fff; text-anchor:middle; }
+      .flow-g { stroke:#2ecc71; }
+      .flow-b { stroke:#5aa9f0; }
+      .flow-r { stroke:#e05a4a; }
+      .flow-n { stroke:#9aa0b5; }
+      polyline, line.conn { fill:none; stroke-width:2; }
+    </style>
+
+    <!-- ================= CONNECTORS (drawn first, behind boxes' labels sit on boxes) ================= -->
+
+    <!-- 1  Client <-> Gateway (neutral, double) -->
+    <line class="conn flow-n" x1="590" y1="76" x2="590" y2="120" marker-start="url(#ah-neutral)" marker-end="url(#ah-neutral)"/>
+
+    <!-- 2  Gateway -> Game Service (write, green) -->
+    <polyline class="flow-g" points="510,180 510,210 235,210 235,236" marker-end="url(#ah-green)"/>
+
+    <!-- 3  Game Service -> Leaderboard Service (write, green) -->
+    <polyline class="flow-g" points="235,320 235,350 480,350 480,376" marker-end="url(#ah-green)"/>
+
+    <!-- 6  Gateway -> Leaderboard Service (read, blue, double) -->
+    <line class="conn flow-b" x1="590" y1="180" x2="590" y2="376" marker-start="url(#ah-blue)" marker-end="url(#ah-blue)"/>
+
+    <!-- 4  Leaderboard Service <-> MySQL (write FIRST, green, double) -->
+    <line class="conn flow-g" x1="590" y1="474" x2="590" y2="558" marker-start="url(#ah-green)" marker-end="url(#ah-green)"/>
+
+    <!-- 5/7 Leaderboard Service <-> Redis (write ZINCRBY + read, green, double) -->
+    <polyline class="flow-g" points="500,474 500,516 230,516 230,558" marker-start="url(#ah-green)" marker-end="url(#ah-green)"/>
+
+    <!-- 8  Leaderboard Service <-> Cache (hydrate, blue, double) -->
+    <polyline class="flow-b" points="680,474 680,516 950,516 950,558" marker-start="url(#ah-blue)" marker-end="url(#ah-blue)"/>
+
+    <!-- Cache -> MySQL (hydrate miss, blue) -->
+    <line class="conn flow-b" x1="800" y1="612" x2="742" y2="612" marker-end="url(#ah-blue)"/>
+
+    <!-- 9  MySQL -> Redis (rebuild, red dashed) -->
+    <line class="conn flow-r" x1="440" y1="668" x2="382" y2="668" stroke-dasharray="6 4" marker-end="url(#ah-red)"/>
+
+    <!-- ================= BOXES ================= -->
+
+    <!-- Client -->
+    <rect class="box" x="490" y="24" width="200" height="52" fill="#1a1d28" stroke="#3a3f55" stroke-width="1.5"/>
+    <text class="bt" x="590" y="46" text-anchor="middle" fill="#ccc">📱 Client</text>
+    <text class="bd" x="590" y="64" text-anchor="middle">reads board &amp; own rank · never sets score</text>
+
+    <!-- Gateway -->
+    <rect class="box" x="430" y="122" width="320" height="58" fill="#1f1528" stroke="#6c3d8e" stroke-width="1.5"/>
+    <text class="bt" x="590" y="146" text-anchor="middle" fill="#d4a5f0">API Gateway + Load Balancer</text>
+    <text class="bd" x="590" y="165" text-anchor="middle">auth · rate-limit · validate · route</text>
+
+    <!-- Game Service -->
+    <rect class="box" x="110" y="236" width="250" height="84" fill="#0f2518" stroke="#1e7a3a" stroke-width="1.5"/>
+    <text class="bt" x="235" y="260" text-anchor="middle" fill="#5dd88a">Game Service</text>
+    <text class="bd" x="235" y="279" text-anchor="middle">TRUSTED — adjudicates the match</text>
+    <text class="bd" x="235" y="296" text-anchor="middle">server-authoritative score</text>
+    <text class="bd" x="235" y="312" text-anchor="middle">(client can proxy/mod → never trust it)</text>
+
+    <!-- Leaderboard Service -->
+    <rect class="box" x="410" y="376" width="360" height="98" fill="#0f1a2e" stroke="#1e4a7a" stroke-width="1.5"/>
+    <text class="bt" x="590" y="400" text-anchor="middle" fill="#7ab8f5">Leaderboard Service (stateless × N)</text>
+    <text class="bd" x="590" y="420" text-anchor="middle">write: MySQL FIRST, then Redis — no 2PC</text>
+    <text class="bd" x="590" y="437" text-anchor="middle">read: ZREVRANGE / ZREVRANK + hydrate</text>
+    <text class="bd" x="590" y="454" text-anchor="middle">computes current period key leaderboard_YYYY_MM</text>
+    <text class="bd" x="590" y="469" text-anchor="middle" fill="#6a7">(direct call from Game Svc — queue only if fan-out/bursts)</text>
+
+    <!-- Redis -->
+    <rect class="box" x="80" y="558" width="300" height="162" fill="#251515" stroke="#c0392b" stroke-width="2"/>
+    <text class="bt" x="230" y="582" text-anchor="middle" fill="#f5a0a0">Redis — Sorted Set (ZSET)</text>
+    <text class="bd" x="96" y="602" fill="#c99">DERIVED VIEW · per-month key</text>
+    <text class="bd" x="96" y="620" fill="#c99">skip list + hash · spans = order-stat</text>
+    <text class="bd" x="96" y="638" fill="#c99">ZADD/ZINCRBY/ZREVRANGE O(log n)</text>
+    <text class="bd" x="96" y="656" fill="#c99">primary + replica · failover</text>
+    <text class="bd" x="96" y="674" fill="#c99">single-thread ~100–200K ops/sec</text>
+    <text class="bd" x="96" y="692" fill="#c99">forgiving SLA → serve reads off replica</text>
+    <text class="bd" x="96" y="710" fill="#c99">tie-break: hash user→last-win-ts</text>
+
+    <!-- MySQL -->
+    <rect class="box" x="440" y="558" width="300" height="162" fill="#1a1810" stroke="#6b4f1e" stroke-width="1.5"/>
+    <text class="bt" x="590" y="582" text-anchor="middle" fill="#f0c75e">MySQL / RDS</text>
+    <text class="bd" x="456" y="602" fill="#b9a">SOURCE OF TRUTH (durable)</text>
+    <text class="bd" x="456" y="620" fill="#b9a">users, points, names, avatars</text>
+    <text class="bd" x="456" y="638" fill="#b9a">full history + archived months</text>
+    <text class="bd" x="456" y="656" fill="#b9a">raw win records (for rebuild)</text>
+    <text class="bd" x="456" y="674" fill="#b9a">written FIRST on every win</text>
+
+    <!-- Cache -->
+    <rect class="box" x="800" y="558" width="300" height="162" fill="#111830" stroke="#2a4a7a" stroke-width="1.5"/>
+    <text class="bt" x="950" y="582" text-anchor="middle" fill="#7ab8f5">User-Detail / Top-10 Cache</text>
+    <text class="bd" x="816" y="602" fill="#89a">hydration: id → name + avatar</text>
+    <text class="bd" x="816" y="620" fill="#89a">top-10 response: CACHEABLE</text>
+    <text class="bd" x="816" y="638" fill="#89a">per-user RANK: NOT cacheable</text>
+    <text class="bd" x="816" y="656" fill="#89a">batched WHERE id IN (...)</text>
+    <text class="bd" x="816" y="674" fill="#89a">removes MySQL hydration load</text>
+
+    <!-- ================= EDGE LABELS (short) ================= -->
+    <text class="lbl" x="601" y="101" fill="#9aa0b5">① client traffic</text>
+    <text class="lbl" x="372" y="204" fill="#2ecc71" text-anchor="middle">② win a game</text>
+    <text class="lbl" x="370" y="344" fill="#2ecc71" text-anchor="middle">③ update score (server-authoritative)</text>
+    <text class="lbl" x="601" y="268" fill="#5aa9f0">⑥ get top-10 / my rank</text>
+    <text class="lbl" x="601" y="520" fill="#2ecc71">④ write FIRST</text>
+    <text class="lbl" x="230" y="540" fill="#2ecc71" text-anchor="middle">⑤ ZINCRBY (write 2nd) · ⑦ ZREVRANGE/ZREVRANK (read)</text>
+    <text class="lbl" x="815" y="540" fill="#5aa9f0" text-anchor="middle">⑧ hydrate ids → names</text>
+    <text class="lbl" x="771" y="606" fill="#5aa9f0" text-anchor="middle">miss→DB</text>
+    <text class="lbl" x="411" y="660" fill="#e05a4a" text-anchor="middle">⑨ rebuild</text>
+
+    <!-- ================= NUMBERED CIRCLES ================= -->
+    <g>
+      <circle cx="568" cy="98"  r="11" fill="#1a1d28" stroke="#9aa0b5"/><text class="numc" x="568" y="102">1</text>
+      <circle cx="510" cy="210" r="11" fill="#1a1d28" stroke="#2ecc71"/><text class="numc" x="510" y="214">2</text>
+      <circle cx="480" cy="350" r="11" fill="#1a1d28" stroke="#2ecc71"/><text class="numc" x="480" y="354">3</text>
+      <circle cx="568" cy="300" r="11" fill="#1a1d28" stroke="#5aa9f0"/><text class="numc" x="568" y="304">6</text>
+      <circle cx="590" cy="516" r="11" fill="#1a1d28" stroke="#2ecc71"/><text class="numc" x="590" y="520">4</text>
+      <circle cx="366" cy="516" r="11" fill="#1a1d28" stroke="#2ecc71"/><text class="numc" x="366" y="520">5</text>
+      <circle cx="814" cy="516" r="11" fill="#1a1d28" stroke="#5aa9f0"/><text class="numc" x="814" y="520">8</text>
+      <circle cx="411" cy="668" r="11" fill="#1a1d28" stroke="#e05a4a"/><text class="numc" x="411" y="672">9</text>
+    </g>
+  </svg>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="section-title">Flow Legend</div>
+    <div class="legend-grid">
+      <div class="legend-item"><span class="num n-neutral">①</span><span>Client ↔ API Gateway — all client traffic (win events + leaderboard reads) enters here.</span></div>
+      <div class="legend-item"><span class="num n-green">②</span><span>Gateway → Game Service — a <em>win a game</em> request. Game logic runs server-side.</span></div>
+      <div class="legend-item"><span class="num n-green">③</span><span>Game Service → Leaderboard Service — <em>update score</em>, server-authoritative, <em>direct call</em> (no queue — single consumer, no fan-out).</span></div>
+      <div class="legend-item"><span class="num n-green">④</span><span>Leaderboard Service → MySQL — write the score <em>FIRST</em> (unrecoverable source of truth). If this fails, Redis is never touched.</span></div>
+      <div class="legend-item"><span class="num n-green">⑤</span><span>Leaderboard Service → Redis — <code>ZINCRBY</code> the sorted set <em>SECOND</em>. If it fails, points are safe in MySQL; repair by retry / rebuild. No 2PC.</span></div>
+      <div class="legend-item"><span class="num n-blue">⑥</span><span>Gateway → Leaderboard Service — read <em>top-10 / my rank / ±4</em>; response returns up the same path.</span></div>
+      <div class="legend-item"><span class="num n-blue">⑦</span><span>Leaderboard Service ↔ Redis — <code>ZREVRANGE</code> (top-10), <code>ZREVRANK</code>+<code>ZSCORE</code> (rank), all O(log n). (Same connector as ⑤.)</span></div>
+      <div class="legend-item"><span class="num n-blue">⑧</span><span>Leaderboard Service ↔ Cache — <em>hydrate</em> the ranked ids into names/avatars (batched); the top-10 response is cached. Cache miss falls back to MySQL.</span></div>
+      <div class="legend-item"><span class="num n-red">⑨</span><span>MySQL → Redis — <em>rebuild</em> the sorted set from raw win records on total loss (replay <code>ZINCRBY</code>). Last-resort recovery, not the normal failover (replica promotion handles that).</span></div>
+      <div class="legend-item"><span class="num n-neutral">▸</span><span><em>Write path</em> = green, <em>read path</em> = blue, <em>recovery</em> = red dashed, <em>client</em> = grey. Double-headed = request + response.</span></div>
+    </div>
+  </div>
+
+  <!-- Sharding -->
+  <div class="shard-layer">
+    <div class="section-title">Scaling to 500M — Sharding the Sorted Set</div>
+    <div class="shard-sub">Breaches BOTH single-node limits: ~65 GB (memory, ×2 for RDB snapshot) AND ~250K ops/sec &gt; single core (~100–200K). Replicas don't help (full copy; all writes funnel through one primary). Shard along the query axis. Partitions ≠ nodes (pack many ranges per node).</div>
+    <div class="shard-grid">
+      <div class="shard-col">
+        <div class="sc-title">Fixed Partition (by score range)</div>
+        <div class="sc-detail">
+          Shard 0=[1–100], 1=[101–200]… user lives in the shard covering their score.<br>
+          Top-K <span class="vg">✓</span> hit top shard, spill down. Rank <span class="vg">✓</span> local rank + Σ higher-shard sizes.<br>
+          Distribution <span class="vb">✗</span> hot shard (casuals cluster low) → <em>tune boundaries</em>.<br>
+          Write <span class="vb">✗</span> crossing a boundary = delete+insert (cross-shard move) + user→shard lookup.<br>
+          <em>Use when EXACT rank is required.</em>
+        </div>
+      </div>
+      <div class="shard-col">
+        <div class="sc-title">Hash Partition (by user_id) + Percentile table</div>
+        <div class="sc-detail">
+          <code>CRC16(user_id) % 16384</code> → even load, clean in-place <code>ZINCRBY</code>.<br>
+          Distribution <span class="vg">✓</span> perfect. Write <span class="vg">✓</span> no moves, no hot shard.<br>
+          Exact rank <span class="vb">✗</span> global order needs scatter-gather.<br>
+          Fix: cron computes a <em>percentile table</em> → rank = "top 10%". Top-10 = cached scatter-gather.<br>
+          <em>Right call for a GAME (approx rank OK). NOT for financial ranking.</em>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Decisions -->
+  <div class="decisions">
+    <div class="section-title">Key Decisions &amp; Why</div>
+    <div class="decisions-grid">
+      <div class="decision-item"><div class="d-title">Redis sorted set, not relational</div><div class="d-reason">Rank in SQL = <code>COUNT(*) WHERE score&gt;x</code> → <em>O(rank)</em>, tens of sec. B-tree lacks order-statistics; ZSET spans give O(log n). "Fits in RAM" is irrelevant — the bottleneck is the algorithm, not disk I/O.</div></div>
+      <div class="decision-item"><div class="d-title">Two stores, MySQL first</div><div class="d-reason">MySQL = durable truth; Redis = rebuildable derived view. Write the unrecoverable store first. <em>No 2PC</em> — over-engineering for a rebuildable view + forgiving SLA.</div></div>
+      <div class="decision-item"><div class="d-title">Server-authoritative score</div><div class="d-reason">Client untrusted even when authed — a proxy/modded client rewrites "+1"→"+1M". Game Svc adjudicated the match, so it sets the score.</div></div>
+      <div class="decision-item"><div class="d-title">Forgiving consistency (default)</div><div class="d-reason">Stale rank self-corrects → async repl, read replicas, cheap scaling. Strict ≠ primary-only reads: buy <em>sync repl / quorum</em> to keep replicas safe. More writes → sync repl costs MORE.</div></div>
+      <div class="decision-item"><div class="d-title">Cache top-10, not per-user rank</div><div class="d-reason">Top-10: small key space, shared, slow-changing → high hit rate. Per-user rank: 25M unique, constantly changing → ~0 hit rate. <em>Cacheability = key-space × reuse × rate-of-change.</em></div></div>
+      <div class="decision-item"><div class="d-title">No queue (here)</div><div class="d-reason">Single consumer, no fan-out, 2,500/sec → direct call. Add Kafka only if the event fans out (analytics/push) or bursts need a shock absorber.</div></div>
+    </div>
+  </div>
+
+  <!-- If requirements differ -->
+  <div class="note-box">
+    <div class="nb-title">If Requirements Were Different</div>
+    <div class="nb-detail">
+      <em style="color:#aaa">Strict consistency</em> → collapse to one authoritative store, or transactional-outbox + CDC to Redis, or (rarely) 2PC; sync writes; sync-repl/quorum reads. &nbsp;|&nbsp;
+      <em style="color:#aaa">Exact rank @500M</em> → fixed partition, or periodic global aggregation (drifts toward YouTube Top-K). &nbsp;|&nbsp;
+      <em style="color:#aaa">Fan-out</em> → Kafka between Game Svc &amp; consumers. &nbsp;|&nbsp;
+      <em style="color:#aaa">100× bursts</em> → queue as shock absorber. &nbsp;|&nbsp;
+      <em style="color:#aaa">Alt stacks</em> → serverless (Lambda + API GW) · DynamoDB GSI (PK game#month#p{n}, sort=score) + write-sharding + scatter-gather.
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

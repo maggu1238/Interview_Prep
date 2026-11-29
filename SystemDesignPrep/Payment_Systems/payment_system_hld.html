@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payment System (Stripe PSP) — HLD</title>
+<style>
+  :root {
+    --bg: #0e1420;
+    --text: #c8d0dc;
+    --text-bright: #e0e6ef;
+    --text-dim: #6b7a8d;
+    --text-field: #7a8898;
+    --line: #2a3545;
+    --arrow: #506880;
+    --client: #4a6fa5;     --client-bg: #1a2640;
+    --gateway: #5b8dbf;    --gateway-bg: #1e2a3e;
+    --service: #4a9bb5;    --service-bg: #1a2e3a;
+    --db: #4a8b5c;         --db-bg: #1c2a1e;
+    --shard: #3d8b4a;      --shard-bg: #1e321e;
+    --cdc: #8b6aad;        --cdc-bg: #2a2235;
+    --kafka: #a06ab0;      --kafka-bg: #2a2030;
+    --consumer: #b5a44a;   --consumer-bg: #2a2a1c;
+    --external: #b56a5a;   --external-bg: #2a1c1c;
+    --storage: #5a8aad;    --storage-bg: #1c2530;
+    --security: #c4993a;   --security-bg: #30281c;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+  svg { max-width: 100%; height: auto; }
+  .box { rx: 6; ry: 6; stroke-width: 1.5; }
+  .pill { stroke-width: 1.3; }
+  .label {
+    font-size: 11.5px; font-weight: 600;
+    fill: var(--text-bright); text-anchor: middle; dominant-baseline: central;
+  }
+  .sublabel {
+    font-size: 9px; fill: #8896a8;
+    text-anchor: middle; dominant-baseline: central;
+  }
+  .section-label {
+    font-size: 10px; font-weight: 700; fill: var(--text-dim);
+    letter-spacing: 1.5px; text-transform: uppercase;
+  }
+  .flow-label {
+    font-size: 8px; fill: var(--text-dim); font-style: italic;
+    text-anchor: middle; dominant-baseline: central;
+  }
+  .num-circle { stroke-width: 1.3; }
+  .num {
+    font-size: 8px; font-weight: 700; fill: var(--text-bright);
+    text-anchor: middle; dominant-baseline: central;
+  }
+  .title { font-size: 16px; font-weight: 700; fill: var(--text-bright); }
+  .subtitle { font-size: 10px; fill: var(--text-dim); }
+  .legend-text { font-size: 8.5px; fill: #8896a8; dominant-baseline: central; }
+  .legend-box { rx: 3; ry: 3; stroke-width: 1; }
+  .entity-label { font-size: 9.5px; font-weight: 600; fill: var(--text); }
+  .entity-field { font-size: 8px; fill: var(--text-field); font-family: 'Consolas','Monaco',monospace; }
+
+  .a { stroke: var(--arrow); stroke-width: 1.3; fill: none; marker-end: url(#ah); }
+  .a-ext { stroke: var(--external); stroke-width: 1.3; fill: none; stroke-dasharray: 5,3; marker-end: url(#ah-ext); }
+  .a-cdc { stroke: var(--cdc); stroke-width: 1.3; fill: none; marker-end: url(#ah-cdc); }
+  .a-kafka { stroke: var(--kafka); stroke-width: 1.3; fill: none; marker-end: url(#ah-kafka); }
+  .a-dash { stroke: var(--arrow); stroke-width: 1.1; fill: none; stroke-dasharray: 4,3; marker-end: url(#ah); }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 980 950" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <marker id="ah" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="var(--arrow)"/></marker>
+  <marker id="ah-ext" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="var(--external)"/></marker>
+  <marker id="ah-cdc" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="var(--cdc)"/></marker>
+  <marker id="ah-kafka" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto"><polygon points="0 0,7 2.5,0 5" fill="var(--kafka)"/></marker>
+</defs>
+
+<!-- ===== TITLE ===== -->
+<text x="30" y="28" class="title">Payment System (Stripe-like PSP) — High-Level Design</text>
+<text x="30" y="44" class="subtitle">Area 11 · 10K TPS · Sharded Postgres + CDC → Kafka → S3 · HMAC Auth + iFrame Encryption</text>
+
+<!-- ===== LEGEND ===== -->
+<rect x="640" y="17" width="10" height="10" class="legend-box" fill="var(--service-bg)" stroke="var(--service)"/>
+<text x="655" y="23" class="legend-text">Services</text>
+<rect x="710" y="17" width="10" height="10" class="legend-box" fill="var(--db-bg)" stroke="var(--db)"/>
+<text x="725" y="23" class="legend-text">Storage</text>
+<rect x="775" y="17" width="10" height="10" class="legend-box" fill="var(--cdc-bg)" stroke="var(--cdc)"/>
+<text x="790" y="23" class="legend-text">CDC / Kafka</text>
+<rect x="855" y="17" width="10" height="10" class="legend-box" fill="var(--external-bg)" stroke="var(--external)"/>
+<text x="870" y="23" class="legend-text">External</text>
+<rect x="920" y="17" width="10" height="10" class="legend-box" fill="var(--consumer-bg)" stroke="var(--consumer)"/>
+<text x="935" y="23" class="legend-text">Consumers</text>
+
+<!-- ================================================================ -->
+<!--  ROW 1 — CLIENTS                                                 -->
+<!-- ================================================================ -->
+<text x="30" y="75" class="section-label">Clients</text>
+<line x1="30" y1="81" x2="400" y2="81" stroke="var(--line)" stroke-width="1"/>
+
+<!-- Customer + iFrame -->
+<rect x="50" y="92" width="130" height="48" class="box" fill="var(--client-bg)" stroke="var(--client)"/>
+<text x="115" y="110" class="label">Customer</text>
+<text x="115" y="126" class="sublabel">browser</text>
+
+<rect x="50" y="148" width="130" height="28" class="box" fill="var(--security-bg)" stroke="var(--security)"/>
+<text x="115" y="158" class="label" style="font-size:9.5px">PSP iFrame</text>
+<text x="115" y="170" class="sublabel" style="font-size:7.5px">encrypt card w/ public key</text>
+
+<!-- Merchant -->
+<rect x="230" y="92" width="140" height="48" class="box" fill="var(--client-bg)" stroke="var(--client)"/>
+<text x="300" y="110" class="label">Merchant Server</text>
+<text x="300" y="126" class="sublabel">HMAC-signed API calls</text>
+
+<!-- ================================================================ -->
+<!--  ROW 2 — API GATEWAY                                             -->
+<!-- ================================================================ -->
+<rect x="130" y="210" width="200" height="48" class="box" fill="var(--gateway-bg)" stroke="var(--gateway)"/>
+<text x="230" y="228" class="label">API Gateway</text>
+<text x="230" y="244" class="sublabel">HMAC verify · rate limit · merchant → shard routing</text>
+
+<!-- Arrows: Clients → Gateway -->
+<line x1="115" y1="176" x2="175" y2="210" class="a"/>
+<circle cx="140" cy="194" r="9" fill="var(--client-bg)" stroke="var(--client)" class="num-circle"/>
+<text x="140" y="195" class="num">1</text>
+<text x="128" y="204" class="flow-label">encrypted card</text>
+
+<line x1="300" y1="140" x2="270" y2="210" class="a"/>
+<circle cx="290" cy="174" r="9" fill="var(--client-bg)" stroke="var(--client)" class="num-circle"/>
+<text x="290" y="175" class="num">2</text>
+<text x="307" y="180" class="flow-label">HMAC-signed</text>
+
+<!-- ================================================================ -->
+<!--  ROW 3 — SERVICES + CARD NETWORKS                                -->
+<!-- ================================================================ -->
+<text x="30" y="290" class="section-label">Services</text>
+<line x1="30" y1="296" x2="400" y2="296" stroke="var(--line)" stroke-width="1"/>
+
+<!-- Payment Service -->
+<rect x="50" y="308" width="155" height="44" class="box" fill="var(--service-bg)" stroke="var(--service)"/>
+<text x="127" y="324" class="label">Payment Service</text>
+<text x="127" y="340" class="sublabel">PaymentIntent CRUD · ×10-15</text>
+
+<!-- Transaction Service -->
+<rect x="230" y="308" width="155" height="44" class="box" fill="var(--service-bg)" stroke="var(--service)"/>
+<text x="307" y="324" class="label">Transaction Service</text>
+<text x="307" y="340" class="sublabel">card network calls · ×10-15</text>
+
+<!-- Gateway → Services -->
+<line x1="195" y1="258" x2="140" y2="308" class="a"/>
+<circle cx="164" cy="282" r="9" fill="var(--service-bg)" stroke="var(--service)" class="num-circle"/>
+<text x="164" y="283" class="num">3a</text>
+
+<line x1="265" y1="258" x2="300" y2="308" class="a"/>
+<circle cx="286" cy="282" r="9" fill="var(--service-bg)" stroke="var(--service)" class="num-circle"/>
+<text x="286" y="283" class="num">3b</text>
+
+<!-- Card Networks (to the right of services) -->
+<text x="440" y="290" class="section-label">External</text>
+<line x1="440" y1="296" x2="620" y2="296" stroke="var(--line)" stroke-width="1"/>
+
+<rect x="450" y="308" width="160" height="52" class="box" fill="var(--external-bg)" stroke="var(--external)"/>
+<text x="530" y="326" class="label">Card Networks</text>
+<text x="530" y="340" class="sublabel">Visa · Mastercard · Banks</text>
+<text x="530" y="352" class="sublabel">ISO 8583 · private network · HSM</text>
+
+<!-- Transaction Service ↔ Card Networks -->
+<line x1="385" y1="325" x2="450" y2="325" class="a-ext"/>
+<circle cx="418" cy="315" r="9" fill="var(--external-bg)" stroke="var(--external)" class="num-circle"/>
+<text x="418" y="316" class="num">4</text>
+<text x="418" y="306" class="flow-label">auth request</text>
+
+<line x1="450" y1="342" x2="385" y2="342" class="a-ext"/>
+<text x="418" y="354" class="flow-label">response</text>
+
+<!-- Retry Queue (to the right of card networks) -->
+<rect x="450" y="380" width="130" height="38" class="box" fill="var(--consumer-bg)" stroke="var(--consumer)"/>
+<text x="515" y="394" class="label" style="font-size:10px">Retry Queue + DLQ</text>
+<text x="515" y="410" class="sublabel">exp. backoff · permanent fail → DLQ</text>
+
+<!-- Retry → Transaction Service -->
+<path d="M 450 395 L 390 395 L 350 352" class="a-dash" style="stroke:var(--consumer)"/>
+<text x="410" y="386" class="flow-label" style="fill:var(--consumer)">retry</text>
+
+<!-- ================================================================ -->
+<!--  ROW 4 — DATABASE                                                -->
+<!-- ================================================================ -->
+<text x="30" y="445" class="section-label">Data Layer</text>
+<line x1="30" y1="451" x2="400" y2="451" stroke="var(--line)" stroke-width="1"/>
+
+<rect x="70" y="462" width="290" height="70" class="box" fill="var(--db-bg)" stroke="var(--db)"/>
+<text x="215" y="480" class="label">PostgreSQL (Sharded by merchant_id)</text>
+<text x="215" y="496" class="sublabel">5-10 shards · ACID · conditional UPDATEs · idempotency_key UNIQUE</text>
+
+<!-- Shards -->
+<rect x="90" y="508" width="55" height="18" class="box" fill="var(--shard-bg)" stroke="var(--shard)"/>
+<text x="117" y="518" class="sublabel" style="font-size:7.5px">Shard 1</text>
+<rect x="155" y="508" width="55" height="18" class="box" fill="var(--shard-bg)" stroke="var(--shard)"/>
+<text x="182" y="518" class="sublabel" style="font-size:7.5px">Shard 2</text>
+<rect x="220" y="508" width="20" height="18" class="box" fill="var(--shard-bg)" stroke="var(--shard)"/>
+<text x="230" y="518" class="sublabel" style="font-size:7.5px">…</text>
+<rect x="250" y="508" width="55" height="18" class="box" fill="var(--shard-bg)" stroke="var(--shard)"/>
+<text x="277" y="518" class="sublabel" style="font-size:7.5px">Shard N</text>
+
+<!-- Read Replicas -->
+<rect x="70" y="540" width="290" height="28" class="box" fill="var(--db-bg)" stroke="var(--db)" style="stroke-dasharray:4,3"/>
+<text x="215" y="556" class="label" style="font-size:10px">Read Replicas (1 per shard · analytics / compliance)</text>
+
+<!-- Services → DB -->
+<path d="M 200 352 L 200 462" class="a"/>
+<circle cx="188" cy="410" r="9" fill="var(--db-bg)" stroke="var(--db)" class="num-circle"/>
+<text x="188" y="411" class="num">5</text>
+<text x="176" y="423" class="flow-label">read/write</text>
+
+<!-- ================================================================ -->
+<!--  ROW 5 — CDC                                                     -->
+<!-- ================================================================ -->
+<text x="30" y="595" class="section-label">Event Pipeline</text>
+<line x1="30" y1="601" x2="400" y2="601" stroke="var(--line)" stroke-width="1"/>
+
+<rect x="130" y="612" width="170" height="38" class="box" fill="var(--cdc-bg)" stroke="var(--cdc)"/>
+<text x="215" y="626" class="label">Debezium CDC</text>
+<text x="215" y="641" class="sublabel">reads WAL · ×2-3 · zero app code</text>
+
+<!-- DB WAL → CDC -->
+<line x1="215" y1="568" x2="215" y2="612" class="a-cdc"/>
+<circle cx="203" cy="590" r="9" fill="var(--cdc-bg)" stroke="var(--cdc)" class="num-circle"/>
+<text x="203" y="591" class="num">6</text>
+<text x="228" y="590" class="flow-label" text-anchor="start">WAL</text>
+
+<!-- ================================================================ -->
+<!--  ROW 6 — KAFKA                                                   -->
+<!-- ================================================================ -->
+<rect x="70" y="668" width="290" height="42" class="box" fill="var(--kafka-bg)" stroke="var(--kafka)"/>
+<text x="215" y="684" class="label">Kafka Event Stream</text>
+<text x="215" y="700" class="sublabel">5-10 partitions · RF=3 · keyed by payment_intent_id</text>
+
+<!-- CDC → Kafka -->
+<line x1="215" y1="650" x2="215" y2="668" class="a-cdc"/>
+<circle cx="203" cy="659" r="9" fill="var(--cdc-bg)" stroke="var(--cdc)" class="num-circle"/>
+<text x="203" y="660" class="num">7</text>
+
+<!-- ================================================================ -->
+<!--  ROW 7 — CONSUMERS                                               -->
+<!-- ================================================================ -->
+<text x="30" y="735" class="section-label">Consumers (independent groups)</text>
+<line x1="30" y1="741" x2="620" y2="741" stroke="var(--line)" stroke-width="1"/>
+
+<!-- Reconciliation -->
+<rect x="30" y="754" width="130" height="48" class="box" fill="var(--consumer-bg)" stroke="var(--consumer)"/>
+<text x="95" y="770" class="label" style="font-size:10px">Reconciliation</text>
+<text x="95" y="783" class="label" style="font-size:10px">Worker</text>
+<text x="95" y="796" class="sublabel">resolves pending_verification</text>
+
+<!-- Webhook -->
+<rect x="175" y="754" width="130" height="48" class="box" fill="var(--consumer-bg)" stroke="var(--consumer)"/>
+<text x="240" y="770" class="label" style="font-size:10px">Webhook Service</text>
+<text x="240" y="783" class="sublabel">async POST to merchant</text>
+<text x="240" y="795" class="sublabel">exp. backoff retry</text>
+
+<!-- S3 Archiver -->
+<rect x="320" y="754" width="120" height="48" class="box" fill="var(--consumer-bg)" stroke="var(--consumer)"/>
+<text x="380" y="770" class="label" style="font-size:10px">S3 Archiver</text>
+<text x="380" y="785" class="sublabel">permanent audit trail</text>
+
+<!-- Analytics -->
+<rect x="455" y="754" width="120" height="48" class="box" fill="var(--consumer-bg)" stroke="var(--consumer)"/>
+<text x="515" y="770" class="label" style="font-size:10px">Analytics</text>
+<text x="515" y="785" class="sublabel">BI / dashboards</text>
+
+<!-- Kafka → Consumers (fan-out, clean vertical) -->
+<line x1="120" y1="710" x2="95" y2="754" class="a-kafka"/>
+<line x1="195" y1="710" x2="230" y2="754" class="a-kafka"/>
+<line x1="270" y1="710" x2="370" y2="754" class="a-kafka"/>
+<line x1="330" y1="710" x2="505" y2="754" class="a-kafka"/>
+<circle cx="215" cy="730" r="9" fill="var(--kafka-bg)" stroke="var(--kafka)" class="num-circle"/>
+<text x="215" y="731" class="num">8</text>
+
+<!-- ================================================================ -->
+<!--  ROW 8 — CONSUMER TARGETS                                        -->
+<!-- ================================================================ -->
+
+<!-- S3 (target of archiver) -->
+<rect x="320" y="822" width="120" height="36" class="box" fill="var(--storage-bg)" stroke="var(--storage)"/>
+<text x="380" y="836" class="label">S3</text>
+<text x="380" y="850" class="sublabel">~770 TB/year</text>
+
+<!-- Archiver → S3 -->
+<line x1="380" y1="802" x2="380" y2="822" class="a"/>
+
+<!-- Reconciliation → Card Networks (query status) — clean right-angle path -->
+<path d="M 160 775 L 530 775 L 530 360" class="a-ext"/>
+<text x="540" y="580" class="flow-label" text-anchor="start">query status /</text>
+<text x="540" y="592" class="flow-label" text-anchor="start">settlement files</text>
+
+<!-- Reconciliation → DB (write updates) — clean right-angle path -->
+<path d="M 45 754 L 45 497 L 70 497" class="a"/>
+<text x="38" y="630" class="flow-label" style="writing-mode:tb; text-anchor:middle">write updates</text>
+
+<!-- Webhook → Merchant — clean right-angle path -->
+<path d="M 240 802 L 240 830 L 300 830 L 300 148 L 300 140" class="a-dash"/>
+<text x="310" y="830" class="flow-label" text-anchor="start">POST callback_url</text>
+
+<!-- ================================================================ -->
+<!--  RIGHT PANEL — ENTITIES                                          -->
+<!-- ================================================================ -->
+<text x="660" y="75" class="section-label">Entities</text>
+<line x1="660" y1="81" x2="950" y2="81" stroke="var(--line)" stroke-width="1"/>
+
+<!-- PaymentIntent -->
+<rect x="660" y="92" width="135" height="108" class="box" fill="var(--db-bg)" stroke="var(--db)"/>
+<text x="727" y="108" class="entity-label">PaymentIntent</text>
+<text x="670" y="123" class="entity-field">id (PK)</text>
+<text x="670" y="135" class="entity-field">merchant_id (FK)</text>
+<text x="670" y="147" class="entity-field">amount (bigint cents)</text>
+<text x="670" y="159" class="entity-field">currency (ISO 4217)</text>
+<text x="670" y="171" class="entity-field">status (enum)</text>
+<text x="670" y="183" class="entity-field">idempotency_key (UQ)</text>
+<text x="670" y="195" class="entity-field">created_at, updated_at</text>
+
+<!-- 1:N label -->
+<text x="808" y="145" style="font-size:10px; fill:var(--db); text-anchor:middle; font-weight:600">1 : N</text>
+
+<!-- Transaction -->
+<rect x="820" y="92" width="135" height="108" class="box" fill="var(--db-bg)" stroke="var(--db)"/>
+<text x="887" y="108" class="entity-label">Transaction</text>
+<text x="830" y="123" class="entity-field">id (PK)</text>
+<text x="830" y="135" class="entity-field">payment_intent_id (FK)</text>
+<text x="830" y="147" class="entity-field">type (charge/void/refund)</text>
+<text x="830" y="159" class="entity-field">amount (bigint cents)</text>
+<text x="830" y="171" class="entity-field">status (enum)</text>
+<text x="830" y="183" class="entity-field">network_ref_id</text>
+<text x="830" y="195" class="entity-field">error_code, error_msg</text>
+
+<!-- Merchant -->
+<rect x="660" y="214" width="135" height="68" class="box" fill="var(--db-bg)" stroke="var(--db)"/>
+<text x="727" y="230" class="entity-label">Merchant</text>
+<text x="670" y="245" class="entity-field">id (PK)</text>
+<text x="670" y="257" class="entity-field">api_key, secret_key</text>
+<text x="670" y="269" class="entity-field">callback_url, subscribed_events</text>
+
+<!-- ================================================================ -->
+<!--  RIGHT PANEL — STATE MACHINE                                     -->
+<!-- ================================================================ -->
+<text x="660" y="310" class="section-label">PaymentIntent State Machine</text>
+<line x1="660" y1="316" x2="950" y2="316" stroke="var(--line)" stroke-width="1"/>
+
+<!-- Happy path row -->
+<rect x="660" y="330" width="62" height="24" rx="12" ry="12" fill="var(--client-bg)" stroke="var(--client)" class="pill"/>
+<text x="691" y="343" class="label" style="font-size:8.5px">created</text>
+
+<rect x="738" y="330" width="72" height="24" rx="12" ry="12" fill="var(--service-bg)" stroke="var(--service)" class="pill"/>
+<text x="774" y="343" class="label" style="font-size:8.5px">processing</text>
+
+<rect x="826" y="330" width="72" height="24" rx="12" ry="12" fill="var(--service-bg)" stroke="var(--service)" class="pill"/>
+<text x="862" y="343" class="label" style="font-size:8.5px">authorized</text>
+
+<rect x="660" y="370" width="72" height="24" rx="12" ry="12" fill="var(--db-bg)" stroke="var(--db)" class="pill"/>
+<text x="696" y="383" class="label" style="font-size:8.5px">succeeded</text>
+
+<!-- Happy path arrows -->
+<line x1="722" y1="342" x2="738" y2="342" class="a"/>
+<line x1="810" y1="342" x2="826" y2="342" class="a"/>
+<path d="M 898 342 L 920 342 L 920 383 L 732 383" class="a"/>
+<text x="916" y="362" class="flow-label" text-anchor="end">capture</text>
+
+<!-- Error states row -->
+<rect x="738" y="410" width="55" height="24" rx="12" ry="12" fill="var(--external-bg)" stroke="var(--external)" class="pill"/>
+<text x="765" y="423" class="label" style="font-size:8.5px">failed</text>
+
+<rect x="810" y="410" width="120" height="24" rx="12" ry="12" fill="var(--cdc-bg)" stroke="var(--cdc)" class="pill"/>
+<text x="870" y="423" class="label" style="font-size:8.5px">pending_verification</text>
+
+<!-- processing → failed -->
+<line x1="774" y1="354" x2="765" y2="410" class="a" style="stroke:var(--external)"/>
+
+<!-- processing → pending_verification -->
+<line x1="800" y1="354" x2="860" y2="410" class="a" style="stroke:var(--cdc)"/>
+<text x="840" y="380" class="flow-label" style="fill:var(--cdc)">timeout</text>
+
+<!-- pending_verification → authorized (reconciles) -->
+<path d="M 870 410 L 870 395 L 862 370 L 862 354" class="a" style="stroke:var(--cdc)"/>
+<text x="884" y="394" class="flow-label" style="fill:var(--cdc)" text-anchor="start">reconciles</text>
+
+<!-- Post-settlement states -->
+<rect x="660" y="410" width="62" height="24" rx="12" ry="12" fill="var(--consumer-bg)" stroke="var(--consumer)" class="pill"/>
+<text x="691" y="423" class="label" style="font-size:8.5px">canceled</text>
+
+<rect x="660" y="448" width="62" height="24" rx="12" ry="12" fill="var(--consumer-bg)" stroke="var(--consumer)" class="pill"/>
+<text x="691" y="461" class="label" style="font-size:8.5px">refunded</text>
+
+<!-- authorized → canceled (void) -->
+<path d="M 840 354 L 840 383 L 722 410" class="a" style="stroke:var(--consumer)"/>
+<text x="790" y="396" class="flow-label" style="fill:var(--consumer)">void</text>
+
+<!-- succeeded → refunded -->
+<line x1="696" y1="394" x2="691" y2="448" class="a" style="stroke:var(--consumer)"/>
+<text x="710" y="432" class="flow-label" style="fill:var(--consumer)" text-anchor="start">refund</text>
+
+<!-- ================================================================ -->
+<!--  RIGHT PANEL — THREE LAYERS OF SAFETY                            -->
+<!-- ================================================================ -->
+<text x="660" y="500" class="section-label">Three Layers of Safety</text>
+<line x1="660" y1="506" x2="950" y2="506" stroke="var(--line)" stroke-width="1"/>
+
+<rect x="660" y="516" width="92" height="62" class="box" fill="var(--db-bg)" stroke="var(--db)"/>
+<text x="706" y="531" class="label" style="font-size:9.5px">1. Prevention</text>
+<text x="706" y="545" class="sublabel">idempotency_key</text>
+<text x="706" y="556" class="sublabel">conditional UPDATE</text>
+<text x="706" y="567" class="sublabel">network nonce</text>
+
+<rect x="762" y="516" width="92" height="62" class="box" fill="var(--cdc-bg)" stroke="var(--cdc)"/>
+<text x="808" y="531" class="label" style="font-size:9.5px">2. Detection</text>
+<text x="808" y="545" class="sublabel">pending_verification</text>
+<text x="808" y="556" class="sublabel">model uncertainty</text>
+<text x="808" y="567" class="sublabel">active query</text>
+
+<rect x="864" y="516" width="92" height="62" class="box" fill="var(--consumer-bg)" stroke="var(--consumer)"/>
+<text x="910" y="531" class="label" style="font-size:9.5px">3. Correction</text>
+<text x="910" y="545" class="sublabel">reconciliation worker</text>
+<text x="910" y="556" class="sublabel">settlement files</text>
+<text x="910" y="567" class="sublabel">auto / manual / invest.</text>
+
+<!-- ================================================================ -->
+<!--  RIGHT PANEL — SECURITY                                          -->
+<!-- ================================================================ -->
+<text x="660" y="608" class="section-label">Security</text>
+<line x1="660" y1="614" x2="950" y2="614" stroke="var(--line)" stroke-width="1"/>
+
+<rect x="660" y="624" width="140" height="52" class="box" fill="var(--security-bg)" stroke="var(--security)"/>
+<text x="730" y="640" class="label" style="font-size:10px">Merchant Auth</text>
+<text x="730" y="654" class="sublabel">HMAC request signing</text>
+<text x="730" y="665" class="sublabel">timestamp + nonce</text>
+
+<rect x="810" y="624" width="145" height="52" class="box" fill="var(--security-bg)" stroke="var(--security)"/>
+<text x="882" y="640" class="label" style="font-size:10px">Card Data Protection</text>
+<text x="882" y="654" class="sublabel">iFrame + client-side encrypt</text>
+<text x="882" y="665" class="sublabel">HSM decrypt · never on merchant</text>
+
+<!-- ================================================================ -->
+<!--  RIGHT PANEL — KEY NUMBERS                                       -->
+<!-- ================================================================ -->
+<text x="660" y="706" class="section-label">Key Numbers</text>
+<line x1="660" y1="712" x2="950" y2="712" stroke="var(--line)" stroke-width="1"/>
+
+<text x="670" y="730" class="sublabel" text-anchor="start" style="fill:var(--text)">10K TPS peak</text>
+<text x="670" y="744" class="sublabel" text-anchor="start">→ 40-50K DB writes/s → 5-10 shards</text>
+<text x="670" y="758" class="sublabel" text-anchor="start">→ 50K Kafka events/s → 5-10 partitions</text>
+<text x="670" y="772" class="sublabel" text-anchor="start">→ ~2 TB/day → ~770 TB/year to S3</text>
+<text x="670" y="786" class="sublabel" text-anchor="start">→ 10-15 app servers per service</text>
+<text x="670" y="800" class="sublabel" text-anchor="start">→ 3-6 months hot in Postgres</text>
+
+</svg>
+</body>
+</html>

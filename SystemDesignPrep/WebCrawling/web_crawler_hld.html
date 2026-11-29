@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: #0c0e14; color: #e0e0e0; padding: 36px 28px; min-height: 100vh;
+  }
+  .page-header { text-align: center; margin-bottom: 24px; }
+  .page-header h1 { font-size: 24px; font-weight: 700; color: #fff; letter-spacing: -0.5px; margin-bottom: 4px; }
+  .page-header p { font-size: 11px; color: #555; line-height: 1.5; }
+  .canvas { max-width: 1220px; margin: 0 auto; display: flex; flex-direction: column; gap: 0; }
+  .row { display: flex; align-items: stretch; gap: 0; }
+  .row-center { justify-content: center; }
+
+  /* Arrows */
+  .arrow-v { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 0; gap: 1px; }
+  .arrow-v .av-line { width: 2px; height: 20px; background: #2a2a3a; }
+  .arrow-v .av-head { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid #2a2a3a; }
+  .arrow-v .av-label { font-size: 9px; color: #555; text-align: center; max-width: 160px; line-height: 1.3; }
+  .arrow-h { display: flex; align-items: center; padding: 0 6px; gap: 1px; flex-shrink: 0; }
+  .arrow-h .ah-line { height: 2px; width: 20px; background: #2a2a3a; }
+  .arrow-h .ah-head { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid #2a2a3a; }
+
+  /* Component boxes */
+  .comp { border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; position: relative; }
+  .comp .c-eyebrow { font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+  .comp .c-name { font-size: 13px; font-weight: 700; line-height: 1.2; }
+  .comp .c-detail { font-size: 9.5px; line-height: 1.5; margin-top: 2px; }
+  .comp .c-badge { display: inline-flex; align-items: center; gap: 4px; background: rgba(0,0,0,0.25); border-radius: 4px; padding: 2px 7px; font-size: 8.5px; font-weight: 600; margin-top: 4px; width: fit-content; }
+  .comp .c-note { font-size: 8.5px; font-style: italic; margin-top: 3px; line-height: 1.4; }
+  .newtag { position:absolute; top:8px; right:8px; background:#1e5a3a; color:#7dffa8; font-size:7px; font-weight:700; padding:1px 5px; border-radius:3px; letter-spacing:0.5px; }
+
+  /* Themes */
+  .t-entry { background: #1a1a2e; border: 1.5px solid #3a3a6a; }
+  .t-entry .c-eyebrow { color: #7a8ab5; } .t-entry .c-name { color: #a0b0e0; } .t-entry .c-detail { color: #6a7a9a; } .t-entry .c-badge { color: #8090c0; } .t-entry .c-note { color: #5a6a8a; }
+  .t-dedup { background: #1a1030; border: 1.5px solid #5a3a8e; }
+  .t-dedup .c-eyebrow { color: #9a7acc; } .t-dedup .c-name { color: #c4a5f0; } .t-dedup .c-detail { color: #7a5a9a; } .t-dedup .c-badge { color: #a080d0; } .t-dedup .c-note { color: #6a4a8a; }
+  .t-queue { background: #1a1020; border: 1.5px solid #8e3060; }
+  .t-queue .c-eyebrow { color: #c06090; } .t-queue .c-name { color: #f0a0c0; } .t-queue .c-detail { color: #906070; } .t-queue .c-badge { color: #e080a0; } .t-queue .c-note { color: #705060; }
+  .t-worker { background: #0f2020; border: 1.5px solid #1e6a3a; }
+  .t-worker .c-eyebrow { color: #27ae60; } .t-worker .c-name { color: #5dd88a; } .t-worker .c-detail { color: #3a7a50; } .t-worker .c-badge { color: #4ab870; } .t-worker .c-note { color: #2a5a3a; }
+  .t-redis { background: #251010; border: 1.5px solid #c0392b; }
+  .t-redis .c-eyebrow { color: #aa5555; } .t-redis .c-name { color: #f5a0a0; } .t-redis .c-detail { color: #8a5555; } .t-redis .c-badge { color: #d08080; } .t-redis .c-note { color: #6a4040; }
+  .t-cassandra { background: #101a25; border: 1.5px solid #1e5a7a; }
+  .t-cassandra .c-eyebrow { color: #4a90c9; } .t-cassandra .c-name { color: #7ab8f5; } .t-cassandra .c-detail { color: #4a6a8a; } .t-cassandra .c-badge { color: #6a98d0; } .t-cassandra .c-note { color: #3a5a6a; }
+  .t-s3 { background: #1a1500; border: 1.5px solid #7a6010; }
+  .t-s3 .c-eyebrow { color: #c0a030; } .t-s3 .c-name { color: #f0c75e; } .t-s3 .c-detail { color: #8a7030; } .t-s3 .c-badge { color: #d0a040; } .t-s3 .c-note { color: #6a5020; }
+  .t-dns { background: #201a10; border: 1.5px solid #7a5a20; }
+  .t-dns .c-eyebrow { color: #c09050; } .t-dns .c-name { color: #f0c090; } .t-dns .c-detail { color: #8a6840; } .t-dns .c-badge { color: #d0a060; } .t-dns .c-note { color: #6a5030; }
+  .t-cron { background: #101820; border: 1.5px solid #1e4a6a; }
+  .t-cron .c-eyebrow { color: #3a80b0; } .t-cron .c-name { color: #60a8e0; } .t-cron .c-detail { color: #3a5a70; } .t-cron .c-badge { color: #50a0d0; } .t-cron .c-note { color: #2a4a60; }
+  .t-render { background: #1e1024; border: 1.5px solid #7a3a9a; }
+  .t-render .c-eyebrow { color: #b060d0; } .t-render .c-name { color: #d090f0; } .t-render .c-detail { color: #7a5090; } .t-render .c-badge { color: #b070d0; } .t-render .c-note { color: #5a3a6a; }
+  .t-dlq { background: #201010; border: 1.5px dashed #8a2020; }
+  .t-dlq .c-eyebrow { color: #aa4444; } .t-dlq .c-name { color: #f08080; } .t-dlq .c-detail { color: #7a4444; } .t-dlq .c-note { color: #5a3030; }
+  .t-out { background: #0f1e18; border: 1.5px solid #2a7a5a; }
+  .t-out .c-eyebrow { color: #40b088; } .t-out .c-name { color: #6de0b0; } .t-out .c-detail { color: #3a7a60; } .t-out .c-badge { color: #50c090; } .t-out .c-note { color: #2a5a45; }
+
+  .phase-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: #333; text-align: center; padding: 2px 0; margin-bottom: 2px; }
+
+  /* Requirements strip */
+  .req-strip { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; margin-bottom:12px; }
+  .req-box { background:#0f0f18; border:1px solid #2a2a3a; border-radius:8px; padding:10px 14px; }
+  .req-box .rb-title { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:#666; margin-bottom:6px; }
+  .req-box .rb-item { font-size:9.5px; color:#999; line-height:1.6; }
+  .req-box .rb-item strong { color:#ccc; }
+
+  /* Workers */
+  .worker-cluster { background: #0a1a12; border: 1.5px solid #1a4a2a; border-radius: 12px; padding: 16px 20px; width: 100%; }
+  .worker-cluster-title { font-size: 12px; font-weight: 700; color: #5dd88a; margin-bottom: 10px; text-align: center; }
+  .worker-row-inner { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .worker-box { background: #081410; border: 1px solid #1a3a20; border-radius: 8px; padding: 8px 12px; min-width: 175px; }
+  .worker-box .wb-title { font-size: 10px; font-weight: 700; color: #5dd88a; margin-bottom: 5px; text-align: center; }
+  .worker-cycle { display: flex; flex-direction: column; gap: 2px; }
+  .worker-step { display: flex; align-items: center; gap: 5px; font-size: 8.5px; color: #3a6a48; }
+  .ws-num { width: 14px; height: 14px; border-radius: 50%; background: #1a3a22; color: #5dd88a; font-size: 8px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+  .support-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr; gap: 10px; width: 100%; }
+  .output-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; width: 100%; }
+
+  .feedback-bar { background: #130d1a; border: 1px dashed #3a2050; border-radius: 6px; padding: 7px 16px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 9.5px; color: #6a4a8a; }
+  .feedback-bar .fb-arrow { font-size: 14px; color: #4a2a6a; }
+
+  .callout-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .callout { background: #0f0f18; border: 1px solid #2a2a3a; border-radius: 8px; padding: 10px 14px; }
+  .callout .cl-title { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #555; margin-bottom: 5px; }
+  .callout .cl-q { font-size: 10px; font-weight: 700; color: #ddd; margin-bottom: 3px; }
+  .callout .cl-a { font-size: 9.5px; color: #888; line-height: 1.5; }
+  .callout .cl-a strong { color: #bbb; }
+
+  .divider { border: none; border-top: 1px solid #1a1a22; margin: 8px 0; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 9px; color: #555; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Web Crawler — High Level Design <span style="font-size:12px;color:#1e7a3a;">· Staff-Level v2</span></h1>
+  <p>Generic distributed crawler · 10B pages · ~250 servers · network-bound · politeness-aware · URL + content dedup · adaptive re-crawl · AP / eventual consistency</p>
+</div>
+
+<div class="canvas">
+
+  <!-- REQUIREMENTS / CAPACITY STRIP -->
+  <div class="req-strip">
+    <div class="req-box">
+      <div class="rb-title">Functional</div>
+      <div class="rb-item">Recursive crawl from seeds · fetch + store · extract + follow links · robots.txt + politeness · URL dedup · content dedup · periodic re-crawl. <strong>Out:</strong> ranking, indexing, NLP (downstream).</div>
+    </div>
+    <div class="req-box">
+      <div class="rb-title">Non-Functional</div>
+      <div class="rb-item">10B pages / 100M domains · 10K–400K pages/sec · ≤1 req/sec/domain · no progress lost on crash · hourly freshness for high-churn · <strong>AP / eventual</strong>.</div>
+    </div>
+    <div class="req-box">
+      <div class="rb-title">Capacity</div>
+      <div class="rb-item">Raw 1 PB → gzip ~100 TB · metadata 9 TB (RF3) · bloom 12.5 GB · full crawl ~1 wk @16.5K/sec avg · DNS 100K→~1K/sec cached · <strong>NETWORK-bound</strong>.</div>
+    </div>
+  </div>
+
+  <!-- ENTRY -->
+  <div class="phase-label">Entry</div>
+  <div class="row row-center">
+    <div class="comp t-entry" style="width:340px; text-align:center;">
+      <span class="c-eyebrow">Starting point + control plane</span>
+      <div class="c-name">Seed URLs / Operator API</div>
+      <div class="c-detail">POST /crawl/seeds · /domain/config · /pause · /status. Curated top domains, sitemaps, partner feeds.</div>
+      <div class="c-badge" style="margin:4px auto 0;">~100M domains to start</div>
+    </div>
+  </div>
+
+  <div class="arrow-v" style="align-self:center;"><div class="av-line"></div><div class="av-head"></div><div class="av-label">new URL discovered</div></div>
+
+  <!-- DEDUP GATE -->
+  <div class="phase-label">Dedup + Trap Gate</div>
+  <div class="row row-center" style="gap:14px;">
+    <div class="comp t-dedup" style="width:300px;">
+      <span class="c-eyebrow">URL deduplication</span>
+      <div class="c-name">Bloom Filter</div>
+      <div class="c-detail">Check BEFORE enqueuing. Sharded by hash(domain). No false negatives.</div>
+      <div class="c-badge">~10 bits/URL · 12.5 GB @ 10B</div>
+      <div class="c-note">Fail-open if shard down (redundant crawl OK). Rebuildable from Cassandra.</div>
+    </div>
+    <div class="comp t-redis" style="width:260px; border-color:#8a6020;">
+      <span class="c-eyebrow">Crawl-trap guard</span>
+      <div class="newtag">NEW</div>
+      <div class="c-name">URL Canonicalize + Budget</div>
+      <div class="c-detail">Strip utm_/session params, sort query, cap URLs/domain (Redis), depth limit 10–15.</div>
+      <div class="c-badge">domaincount:{domain}</div>
+      <div class="c-note">Collapses infinite ?page/?date traps to one canonical URL.</div>
+    </div>
+    <div class="comp t-dedup" style="width:280px; border-style:dashed;">
+      <span class="c-eyebrow">Content deduplication</span>
+      <div class="c-name">SHA-256 + SimHash</div>
+      <div class="c-detail">Post-fetch. SHA-256 → exact. SimHash (boilerplate-stripped) → near-dup via Hamming.</div>
+      <div class="c-badge">Applied after HTML fetch</div>
+      <div class="c-note">Same content, diff URL → one store + URL→hash mapping.</div>
+    </div>
+  </div>
+
+  <div class="arrow-v" style="align-self:center;"><div class="av-line"></div><div class="av-head"></div><div class="av-label">unseen, non-trap URLs</div></div>
+
+  <!-- FRONTIER -->
+  <div class="phase-label">Frontier Queue (priority-tiered)</div>
+  <div class="row row-center">
+    <div class="comp t-queue" style="width:640px;">
+      <span class="c-eyebrow">URL frontier · Kafka</span>
+      <div class="c-name">Partitioned Frontier — hash(URL) % N</div>
+      <div class="c-detail">Even distribution (NOT by domain — skew: nytimes 10M vs blog 50). <strong style="color:#f0a0c0;">Priority as separate topics</strong> since Kafka has no in-topic priority.</div>
+      <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+        <div style="background:#301020; border:1px solid #8a3060; border-radius:5px; padding:5px 12px; font-size:9px; color:#f0a0c0; text-align:center;">frontier-high<br><span style="color:#905070;">news, top domains</span></div>
+        <div style="background:#251030; border:1px solid #6a3058; border-radius:5px; padding:5px 12px; font-size:9px; color:#d080a0; text-align:center;">frontier-normal<br><span style="color:#705060;">general web</span></div>
+        <div style="background:#1a0a20; border:1px solid #4a2040; border-radius:5px; padding:5px 12px; font-size:9px; color:#a06080; text-align:center;">frontier-low<br><span style="color:#503040;">deep / low-rank</span></div>
+        <div style="background:#1e1024; border:1px solid #7a3a9a; border-radius:5px; padding:5px 12px; font-size:9px; color:#d090f0; text-align:center;">frontier-render<br><span style="color:#6a4a80;">SPA / JS pages</span></div>
+      </div>
+      <div class="c-note">Visibility timeout: worker crash → URL reappears → retry. N failures → DLQ. Workers weight toward high; reserve capacity for low (starvation guard).</div>
+    </div>
+  </div>
+
+  <div class="arrow-v" style="align-self:center;"><div class="av-line"></div><div class="av-head"></div><div class="av-label">worker pulls URL</div></div>
+
+  <!-- WORKERS -->
+  <div class="phase-label">Crawl Workers (two pools)</div>
+  <div class="worker-cluster">
+    <div class="worker-cluster-title">Crawler Cluster · ~250 servers × 100–400 conn · 10K–400K pages/sec · network-bound</div>
+    <div class="worker-row-inner">
+      <div class="worker-box">
+        <div class="wb-title">Fast HTTP Pool (default)</div>
+        <div class="worker-cycle">
+          <div class="worker-step"><span class="ws-num">1</span>robots.txt (Redis cache)</div>
+          <div class="worker-step"><span class="ws-num">2</span>politeness (Redis Lua + delay)</div>
+          <div class="worker-step"><span class="ws-num">3</span>DNS lookup (local cache)</div>
+          <div class="worker-step"><span class="ws-num">4</span>HTTP GET (+ If-Modified-Since)</div>
+          <div class="worker-step"><span class="ws-num">5</span>SHA-256 + SimHash dedup</div>
+          <div class="worker-step"><span class="ws-num">6</span>store raw HTML → S3</div>
+          <div class="worker-step"><span class="ws-num">7</span>metadata → Cassandra</div>
+          <div class="worker-step"><span class="ws-num">8</span>parse → extract URLs</div>
+          <div class="worker-step"><span class="ws-num">9</span>new URLs → gate → Kafka</div>
+          <div class="worker-step"><span class="ws-num">▶</span>emit → "crawled-pages" topic</div>
+        </div>
+      </div>
+      <div class="worker-box" style="border-color:#5a2a7a;">
+        <div class="wb-title" style="color:#d090f0;">Headless Render Pool</div>
+        <div class="worker-cycle">
+          <div class="worker-step" style="color:#8a5aa0;"><span class="ws-num" style="background:#3a1a4a;color:#d090f0;">1</span>consume frontier-render</div>
+          <div class="worker-step" style="color:#8a5aa0;"><span class="ws-num" style="background:#3a1a4a;color:#d090f0;">2</span>Puppeteer/Playwright</div>
+          <div class="worker-step" style="color:#8a5aa0;"><span class="ws-num" style="background:#3a1a4a;color:#d090f0;">3</span>execute JS, wait for render</div>
+          <div class="worker-step" style="color:#8a5aa0;"><span class="ws-num" style="background:#3a1a4a;color:#d090f0;">4</span>extract rendered DOM</div>
+          <div class="worker-step" style="color:#8a5aa0;"><span class="ws-num" style="background:#3a1a4a;color:#d090f0;">▶</span>same store/parse path</div>
+          <div class="worker-step" style="color:#6a4a80; font-style:italic; margin-top:4px;">~5–10× slower, high mem, few workers. Render only when SPA detected; cache decision per domain.</div>
+        </div>
+      </div>
+      <div class="worker-box" style="border-style:dashed; justify-content:center; align-items:center; display:flex; min-height:150px;">
+        <div style="text-align:center; color:#2a4a30;"><div style="font-size:20px;">···</div><div style="font-size:9px;">Server N</div></div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- SUPPORT -->
+  <div class="phase-label" style="margin-top:8px;">Support Services (accessed during crawl cycle)</div>
+  <div class="support-row">
+    <div class="comp t-redis">
+      <span class="c-eyebrow">Politeness</span>
+      <div class="c-name">Redis Lua</div>
+      <div class="c-detail">Atomic GET→compare→SET. { last_crawl_time, crawl_delay }.</div>
+      <div class="c-note">Lua = atomic, no lock. Per-domain delay from robots.txt.</div>
+    </div>
+    <div class="comp t-redis" style="border-color:#c06030;">
+      <span class="c-eyebrow">Robots.txt</span>
+      <div class="c-name">Redis (24h TTL)</div>
+      <div class="c-detail">robots:{domain}. Check at crawl time. Parses disallow + Crawl-delay.</div>
+      <div class="c-note">~1KB. Miss → fetch domain/robots.txt.</div>
+    </div>
+    <div class="comp t-dns">
+      <span class="c-eyebrow">DNS</span>
+      <div class="c-name">2-Level Cache</div>
+      <div class="c-detail">L1 per-server + L2 internal resolver cluster → 8.8.8.8.</div>
+      <div class="c-note">100K→~1K/sec. Pre-warm before batch.</div>
+    </div>
+    <div class="comp t-redis" style="border-color:#8a6020;">
+      <span class="c-eyebrow">Trap budget</span>
+      <div class="c-name">Redis counter</div>
+      <div class="c-detail">domaincount:{domain}. Cap URLs/domain; allow-list big sites.</div>
+      <div class="c-note">Guards infinite URL generation.</div>
+    </div>
+    <div class="comp t-dlq">
+      <span class="c-eyebrow">Failure</span>
+      <div class="c-name">Dead Letter Queue</div>
+      <div class="c-detail">N failed attempts (exp backoff) → DLQ → inspection.</div>
+      <div class="c-note">Site down, robots, JS, trap.</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- STORAGE -->
+  <div class="phase-label" style="margin-top:8px;">Persistent Storage + Output</div>
+  <div class="output-row">
+    <div class="comp t-s3">
+      <span class="c-eyebrow">Raw content</span>
+      <div class="c-name">S3 / Blob Storage</div>
+      <div class="c-detail">Raw HTML. Write once, read by downstream. Key = content hash.</div>
+      <div class="c-badge">10B × 100KB ≈ 1 PB → gzip 100 TB</div>
+      <div class="c-note">Tiered: Standard → IA → Glacier for old.</div>
+    </div>
+    <div class="comp t-cassandra">
+      <span class="c-eyebrow">URL metadata</span>
+      <div class="c-name">Cassandra</div>
+      <div class="c-detail">url · content_hash · status · next_crawl_time · recrawl_interval · etag</div>
+      <div class="c-badge">PK (domain, crawl_day), CK last_crawl_time DESC</div>
+      <div class="c-note">Compound key = no oversized partitions + bounded cron scan. Eventual consistency.</div>
+    </div>
+    <div class="comp t-out">
+      <span class="c-eyebrow">Extensibility hook</span>
+      <div class="newtag">NEW</div>
+      <div class="c-name">"crawled-pages" Kafka topic</div>
+      <div class="c-detail">{ url, content_hash, s3_path }. Independent consumer groups.</div>
+      <div class="c-badge">Indexer · Ranking · NLP</div>
+      <div class="c-note">New processors added without touching crawl path.</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- RE-CRAWL -->
+  <div class="phase-label" style="margin-top:8px;">Re-crawl Scheduler (adaptive)</div>
+  <div class="row row-center" style="gap:12px; align-items:stretch;">
+    <div class="comp t-cron" style="width:260px;">
+      <span class="c-eyebrow">Schedule source</span>
+      <div class="c-name">Cassandra (next_crawl_time)</div>
+      <div class="c-detail">Source of truth. Updated by workers post-crawl.</div>
+      <div class="c-badge">Adaptive: changed→÷2, unchanged→×2</div>
+      <div class="c-note">Floor = Cache-Control max-age. Signals: SHA-256 diff, domain type, inbound links.</div>
+    </div>
+    <div class="arrow-h"><div class="ah-line"></div><div class="ah-head"></div></div>
+    <div class="comp t-cron" style="width:250px;">
+      <span class="c-eyebrow">Scheduler bridge</span>
+      <div class="c-name">Cron (every 5 min)</div>
+      <div class="c-detail">Scans (domain, current_time_bucket) only, URLs due in next 1h. Never full table scan.</div>
+      <div class="c-badge">Bounded partition scan</div>
+      <div class="c-note">Cassandra = future schedule; Kafka = ready NOW; cron = bridge.</div>
+    </div>
+    <div class="arrow-h"><div class="ah-line"></div><div class="ah-head"></div></div>
+    <div class="comp t-queue" style="width:200px;">
+      <span class="c-eyebrow">Re-inject</span>
+      <div class="c-name">Kafka Frontier</div>
+      <div class="c-detail">Due URLs → priority topic. Workers re-crawl.</div>
+      <div class="c-badge">Only ready-NOW URLs</div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="feedback-bar">
+    <span class="fb-arrow">↑</span>
+    <span>Feedback loop: worker extracts new URLs → dedup + trap gate → priority frontier → next worker crawls → discovers more URLs</span>
+    <span class="fb-arrow">↑</span>
+  </div>
+
+  <hr class="divider">
+
+  <!-- DECISIONS -->
+  <div class="phase-label" style="margin-top:8px;">Key Design Decisions — Interview Talking Points</div>
+  <div class="callout-row">
+    <div class="callout"><div class="cl-title">Partition strategy</div><div class="cl-q">Why URL hash, not domain?</div><div class="cl-a"><strong>Domain → skew.</strong> nytimes 10M URLs drowns one worker. URL hash → even. Politeness → centralized Redis Lua.</div></div>
+    <div class="callout"><div class="cl-title">Politeness</div><div class="cl-q">Why Lua, not a lock?</div><div class="cl-a"><strong>Read-compare-write stays in Redis.</strong> No external work in critical section → atomic via single-thread. Lock only when it leaves Redis.</div></div>
+    <div class="callout"><div class="cl-title">Cassandra PK</div><div class="cl-q">Why (domain, crawl_day)?</div><div class="cl-a"><strong>domain alone → 2GB partition</strong> (max ~100MB). Time-bucket splits it + enables bounded cron scan.</div></div>
+    <div class="callout"><div class="cl-title">Consistency</div><div class="cl-q">Why eventual / AP?</div><div class="cl-a"><strong>Stale read = one redundant fetch,</strong> absorbed by content dedup. Consistency need = cost of stale read, not size.</div></div>
+    <div class="callout"><div class="cl-title">Re-crawl</div><div class="cl-q">Why Cassandra + cron, not SQS timeout?</div><div class="cl-a"><strong>Queue = NOW; Cassandra = future.</strong> Visibility timeout is for retry; scheduling with it = a storage system.</div></div>
+    <div class="callout"><div class="cl-title">Content dedup</div><div class="cl-q">Why SHA-256 + SimHash?</div><div class="cl-a"><strong>SHA-256 = exact only.</strong> Same article + different chrome → SimHash near-dup via Hamming distance.</div></div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#3a3a6a;"></div>Entry / Control</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#5a3a8e;"></div>Dedup</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#8e3060;"></div>Kafka / Frontier</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1e6a3a;"></div>Workers</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#7a3a9a;"></div>Render pool</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#c0392b;"></div>Redis</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1e5a7a;"></div>Cassandra</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#7a6010;"></div>S3</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#2a7a5a;"></div>Output topic</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1e4a6a;"></div>Scheduler</div>
+  </div>
+
+</div>
+
+</body>
+</html>

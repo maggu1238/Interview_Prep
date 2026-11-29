@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #0f1117; color: #e0e0e0; padding: 24px; }
+  .wrap { max-width: 1400px; margin: 0 auto; }
+  h1 { text-align:center; font-size: 21px; font-weight:700; color:#fff; margin-bottom:4px; }
+  .sub { text-align:center; font-size:12.5px; color:#888; margin-bottom:18px; line-height:1.5; }
+
+  /* foreignObject box styles */
+  .fo { width:100%; height:100%; display:flex; flex-direction:column; justify-content:center; border-radius:10px; padding:10px 14px; overflow:hidden; }
+  .fo .t { font-size:14px; font-weight:700; margin-bottom:2px; }
+  .fo .d { font-size:11px; line-height:1.5; color:#9aa; }
+  .fo .d strong { color:#ccd; font-weight:600; }
+  .fo .steps { font-size:10.5px; line-height:1.55; color:#9aa; }
+
+  .client { background:#1a1d28; border:1.5px solid #3a3f55; text-align:center; }
+  .client .t { color:#dde; }
+  .gateway { background:linear-gradient(135deg,#1f1528,#1a1225); border:1.5px solid #6c3d8e; text-align:center; }
+  .gateway .t { color:#d4a5f0; }
+  .wsvc { background:linear-gradient(135deg,#0f1a2e,#0d1520); border:1.5px solid #4a90d9; text-align:center; }
+  .wsvc .t { color:#7ab8f5; }
+  .relay { background:#1a1a10; border:1.5px solid #7a6a1e; text-align:center; }
+  .relay .t { color:#f0c75e; }
+  .kafka { background:#0d1a12; border:1.5px solid #1e7a3a; text-align:center; }
+  .kafka .t { color:#5dd88a; }
+  .consumer { background:#0f2518; border:1.5px solid #27ae60; text-align:center; }
+  .consumer .t { color:#5dd88a; }
+
+  .inner { border-radius:8px; padding:8px 10px; height:100%; display:flex; flex-direction:column; }
+  .inner .it { font-size:11px; font-weight:700; margin-bottom:3px; }
+  .inner .id { font-size:9.5px; line-height:1.45; }
+  .i-wallet { background:#251515; border:1.5px solid #c0392b; }
+  .i-wallet .it { color:#f5a0a0; } .i-wallet .id { color:#b08080; }
+  .i-ledger { background:#111830; border:1.5px solid #2a4a7a; }
+  .i-ledger .it { color:#7ab8f5; } .i-ledger .id { color:#6a86aa; }
+  .i-outbox { background:#1a1a10; border:1.5px solid #7a6a1e; }
+  .i-outbox .it { color:#f0c75e; } .i-outbox .id { color:#9a9055; }
+
+  /* side panels */
+  .panel { border-radius:10px; padding:12px 15px; height:100%; overflow:hidden; }
+  .panel .pt { font-size:12.5px; font-weight:700; margin-bottom:7px; }
+  .panel .pr { font-size:10.5px; line-height:1.55; color:#99a; margin-bottom:6px; }
+  .panel .pr:last-child { margin-bottom:0; }
+  .panel .pr strong { color:#ccd; }
+  .panel .pr .lab { font-weight:700; }
+
+  .p-ops { background:#121622; border:1.5px solid #2e3a52; }
+  .p-ops .pt { color:#9ab8e0; }
+  .p-inv { background:#141018; border:1.5px solid #4a3560; }
+  .p-inv .pt { color:#c9a5e0; }
+  .p-fail { background:#141810; border:1.5px solid #5a5520; }
+  .p-fail .pt { color:#e0d060; }
+  .p-shard { background:#120f14; border:1.5px solid #3a3550; }
+  .p-shard .pt { color:#b0a0c8; }
+
+  .steplabel { font-size:11px; fill:#8fa0b8; font-weight:600; }
+  .stepnum { font-size:11px; fill:#cfe0f8; font-weight:800; }
+  .framelabel { font-size:10.5px; font-weight:700; letter-spacing:0.5px; }
+  .braceLabel { font-size:11px; font-weight:700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Digital Wallet — End-to-End Flow (Wallet-to-Wallet Transfer)</h1>
+  <div class="sub">
+    Spine = the complete <strong style="color:#7ab8f5">transfer</strong> flow (debit sender → credit recipient across shards). Debit-only and Credit-only are single-shard subsets (right panel).<br>
+    500M users · 100M DAU · ~100K TPS peak · &lt;100ms · balance never negative · exactly-once money movement · full audit trail
+  </div>
+
+  <svg viewBox="0 0 1400 1500" width="100%" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrow" markerWidth="12" markerHeight="12" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L10,5 L0,10 L3,5 Z" fill="#7a8aa0"/>
+      </marker>
+      <marker id="arrowG" markerWidth="12" markerHeight="12" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+        <path d="M0,0 L10,5 L0,10 L3,5 Z" fill="#3a8a52"/>
+      </marker>
+    </defs>
+
+    <!-- ============ VERTICAL SPINE ARROWS (centre x=430, all one direction, never cross) ============ -->
+    <line x1="430" y1="132" x2="430" y2="183" stroke="#7a8aa0" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="430" y1="275" x2="430" y2="321" stroke="#7a8aa0" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="430" y1="420" x2="430" y2="463" stroke="#7a8aa0" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="430" y1="726" x2="430" y2="772" stroke="#7a8aa0" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="430" y1="862" x2="430" y2="908" stroke="#7a8aa0" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="430" y1="1010" x2="430" y2="1056" stroke="#7a8aa0" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="430" y1="1158" x2="430" y2="1204" stroke="#3a8a52" stroke-width="2" marker-end="url(#arrowG)"/>
+
+    <!-- step numbers + labels on the right of each arrow -->
+    <text class="stepnum"   x="446" y="153">1</text>
+    <text class="steplabel" x="460" y="153">POST /transfers {from, to, amount, idempotency_key}</text>
+    <text class="stepnum"   x="446" y="301">2</text>
+    <text class="steplabel" x="460" y="301">Route to sender's shard (by sender user_id)</text>
+    <text class="stepnum"   x="446" y="446">3</text>
+    <text class="steplabel" x="460" y="446">BEGIN one atomic transaction on the sender shard</text>
+    <text class="stepnum"   x="446" y="752">4</text>
+    <text class="steplabel" x="460" y="752">Relay polls outbox for PENDING rows</text>
+    <text class="stepnum"   x="446" y="888">5</text>
+    <text class="steplabel" x="460" y="888">Publish "credit recipient" command, then mark SENT</text>
+    <text class="stepnum"   x="446" y="1036">6</text>
+    <text class="steplabel" x="460" y="1036">Consume (Kafka partitioned by recipient user_id)</text>
+    <text class="stepnum"   x="446" y="1184" fill="#7adf9a">7</text>
+    <text class="steplabel" x="460" y="1184" fill="#7adf9a">Idempotent credit on recipient shard (local txn)</text>
+
+    <!-- bracket: async propagation applies to transfer only -->
+    <path d="M150,738 q-14,0 -14,14 L136,1270 q0,14 14,14" fill="none" stroke="#4a90d9" stroke-width="1.5"/>
+    <text class="braceLabel" x="128" y="1010" fill="#6aa0d8" transform="rotate(-90 128 1010)" text-anchor="middle">ASYNC PROPAGATION — TRANSFER ONLY (debit/credit stop at the shard)</text>
+
+    <!-- ============ SPINE BOXES ============ -->
+    <!-- 1 Client -->
+    <foreignObject x="230" y="62" width="400" height="70">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="fo client">
+        <div class="t">📱 Client (Mobile / Web)</div>
+        <div class="d">Generates a unique <strong>idempotency_key</strong> (UUID) per request · retries reuse the same key on timeout</div>
+      </div>
+    </foreignObject>
+
+    <!-- 2 Gateway -->
+    <foreignObject x="230" y="183" width="400" height="92">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="fo gateway">
+        <div class="t">API Gateway + Load Balancer</div>
+        <div class="d">Auth (JWT) · rate limiting · request signing · <strong>routes by user_id</strong> to the right Wallet Service / shard</div>
+      </div>
+    </foreignObject>
+
+    <!-- 3 Wallet Service -->
+    <foreignObject x="230" y="321" width="400" height="99">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="fo wsvc">
+        <div class="t">Wallet Service (stateless, horizontally scaled)</div>
+        <div class="d">Checks the <strong>idempotency_key</strong> first (seen → return stored result). Then opens the atomic transaction below.</div>
+      </div>
+    </foreignObject>
+
+    <!-- 4 Sender Shard frame -->
+    <rect x="175" y="463" width="510" height="263" rx="12" fill="#1a1012" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="7 5"/>
+    <text class="framelabel" x="195" y="486" fill="#e07070">SENDER SHARD — PostgreSQL (ACID) · ONE atomic transaction</text>
+    <text x="195" y="504" font-size="10" fill="#9a6a6a">All three tables live on the same shard → single-DB transaction boundary = atomicity for free. Lock held only during this txn.</text>
+
+    <!-- inner: Wallets -->
+    <foreignObject x="190" y="516" width="152" height="196">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="inner i-wallet">
+        <div class="it">① Wallets (balance)</div>
+        <div class="id">
+          SELECT balance<br><strong style="color:#f5a0a0">FOR UPDATE</strong> (lock)<br>
+          check balance ≥ amount<br>
+          UPDATE balance − amount<br><br>
+          <em>Read model · O(1) balance read · the lock target</em>
+        </div>
+      </div>
+    </foreignObject>
+    <!-- inner: Ledger -->
+    <foreignObject x="354" y="516" width="152" height="196">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="inner i-ledger">
+        <div class="it">② Transactions (ledger)</div>
+        <div class="id">
+          INSERT debit row<br>(append-only)<br>
+          idempotency_key UNIQUE<br><br>
+          <em>Write model / source of truth · audit · recovery · reconciliation · never UPDATE/DELETE</em>
+        </div>
+      </div>
+    </foreignObject>
+    <!-- inner: Outbox -->
+    <foreignObject x="518" y="516" width="152" height="196">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="inner i-outbox">
+        <div class="it">③ Outbox (command)</div>
+        <div class="id">
+          INSERT {"credit recipient, amount, ref"}<br>status = PENDING<br><br>
+          <em>Intent, not history. Committed in the SAME txn as the debit → no dual-write → money can't vanish.</em>
+        </div>
+      </div>
+    </foreignObject>
+    <text x="430" y="722" font-size="9.5" fill="#c08080" text-anchor="middle">COMMIT → either nothing happened, or (debit + ledger + outbox) all persisted</text>
+
+    <!-- 5 Relay -->
+    <foreignObject x="230" y="772" width="400" height="90">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="fo relay">
+        <div class="t">Outbox Relay (one per shard)</div>
+        <div class="d">Polls <strong>outbox WHERE status = PENDING</strong> → publishes to Kafka → marks row <strong>SENT</strong>. (Can also be CDC/Debezium on the WAL.)</div>
+      </div>
+    </foreignObject>
+
+    <!-- 6 Kafka -->
+    <foreignObject x="230" y="908" width="400" height="102">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="fo kafka">
+        <div class="t">Kafka — <code>wallet-commands</code> topic</div>
+        <div class="d">Durable bridge between shards · <strong>partitioned by recipient user_id</strong> · acks=all, RF≥3 · replayable on consumer failure</div>
+      </div>
+    </foreignObject>
+
+    <!-- 7 Consumer -->
+    <foreignObject x="230" y="1056" width="400" height="102">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="fo consumer">
+        <div class="t">Credit Consumer (recipient shard)</div>
+        <div class="d">Reads event → <strong>checks idempotency_key</strong> (dup → skip) → credits recipient in a local txn → commits Kafka offset last</div>
+      </div>
+    </foreignObject>
+
+    <!-- 8 Recipient Shard frame -->
+    <rect x="175" y="1204" width="510" height="190" rx="12" fill="#0d1a10" stroke="#2a6a3a" stroke-width="1.6" stroke-dasharray="7 5"/>
+    <text class="framelabel" x="195" y="1227" fill="#6ac98a">RECIPIENT SHARD — PostgreSQL (ACID) · local transaction</text>
+    <foreignObject x="200" y="1240" width="225" height="140">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="inner i-wallet" style="background:#0f2518; border-color:#27ae60;">
+        <div class="it" style="color:#7adf9a;">Wallets (balance)</div>
+        <div class="id" style="color:#7a9a80;">UPDATE balance + amount<br>(no FOR UPDATE — a credit can't violate non-negative)</div>
+      </div>
+    </foreignObject>
+    <foreignObject x="440" y="1240" width="228" height="140">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="inner i-ledger">
+        <div class="it">Transactions (ledger)</div>
+        <div class="id">INSERT credit row (append-only)<br>reference_tx links it to the sender's debit → double-entry</div>
+      </div>
+    </foreignObject>
+
+    <!-- ============ RIGHT PANELS (aligned, no arrows into spine → no crossings) ============ -->
+    <!-- Panel: three operation flows -->
+    <foreignObject x="720" y="62" width="660" height="358">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="panel p-ops">
+        <div class="pt">The three operation flows</div>
+        <div class="pr"><span class="lab" style="color:#f5a0a0">DEBIT (single-shard):</span> idempotency check → BEGIN → <strong>SELECT … FOR UPDATE</strong> → check balance ≥ amount → INSERT ledger → UPDATE balance → COMMIT. <em>Uses spine steps 1–3 + the Wallets & Ledger boxes. No outbox, no Kafka — flow ends at the shard.</em></div>
+        <div class="pr"><span class="lab" style="color:#5dd88a">CREDIT (single-shard):</span> idempotency check → BEGIN → INSERT ledger → UPDATE balance + amount → COMMIT. <strong>No lock</strong> (a credit can't make the balance negative). <em>Ends at the shard. On hot accounts, writes a random sub-wallet shard for concurrency.</em></div>
+        <div class="pr"><span class="lab" style="color:#7ab8f5">TRANSFER (cross-shard) = the spine:</span> a debit on the sender shard <strong>plus an outbox row in the same transaction</strong>, then async relay → Kafka → idempotent credit on the recipient shard. Debit + "intent to credit" commit atomically, so the credit can never be lost.</div>
+      </div>
+    </foreignObject>
+
+    <!-- Panel: why the design holds (invariants + decisions) -->
+    <foreignObject x="720" y="438" width="660" height="430">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="panel p-inv">
+        <div class="pt">Why the design holds</div>
+        <div class="pr"><strong>Race condition</strong> (two debits on one balance) → solved by the <strong>row lock</strong> (FOR UPDATE). The ledger does NOT solve the race.</div>
+        <div class="pr"><strong>Ledger</strong> solves a different problem — <strong>trust</strong>: auditability, recoverability, reconciliation, dispute resolution, immutable refunds (a refund is a new credit row).</div>
+        <div class="pr"><strong>O(1) balance reads</strong> → materialized balance updated <strong>in the same transaction</strong> as the ledger INSERT. An async/CDC derived view is fatal here — lag reopens the double-spend window.</div>
+        <div class="pr"><strong>Exactly-once</strong> under retries → client <strong>idempotency_key</strong> (UNIQUE); the same key also makes relay re-publish and Kafka redelivery safe.</div>
+        <div class="pr"><strong>Cross-shard atomicity</strong> → transactional outbox (debit + intent in one txn). NOT direct Kafka write (dual-write loses money). NOT distributed locks/OCC — those are concurrency tools, not atomicity tools.</div>
+        <div class="pr"><strong>Store = PostgreSQL</strong>: needs ACID across wallets + ledger + outbox. Cassandra = no multi-row txn; Redis = in-memory (money loss on restart).</div>
+      </div>
+    </foreignObject>
+
+    <!-- Panel: sharding (two reasons) -->
+    <foreignObject x="720" y="886" width="660" height="212">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="panel p-shard">
+        <div class="pt">Sharding — two different reasons (don't conflate)</div>
+        <div class="pr"><span class="lab" style="color:#9ab8e0">Users across servers (capacity):</span> one Postgres ≈ 10K writes/s and can't hold 27 TB/yr. 100K TPS → ~10 shards, keyed by user_id. Keeps each user's data co-located so a single-user debit stays one local transaction.</div>
+        <div class="pr"><span class="lab" style="color:#d4a5f0">Sub-wallets within one hot account (contention):</span> a merchant is ONE user on ONE shard, but thousands of credits/s serialize on its single balance row. Split that balance into N rows → N× concurrent lock-free credits. Rare debits lock all N rows (ORDER BY shard_id → no deadlock).</div>
+      </div>
+    </foreignObject>
+
+    <!-- Panel: failure modes -->
+    <foreignObject x="720" y="1116" width="660" height="278">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="panel p-fail">
+        <div class="pt">Failure modes — all covered</div>
+        <div class="pr"><strong>Crash before COMMIT</strong> → whole txn rolls back. Sender keeps the money, no outbox row, nothing downstream. Clean.</div>
+        <div class="pr"><strong>Crash after COMMIT, before relay</strong> → outbox row is durable &amp; PENDING. Relay picks it up on restart → recipient credited. No money lost.</div>
+        <div class="pr"><strong>Relay publishes, dies before marking SENT</strong> → on restart it republishes → consumer sees a duplicate → <strong>idempotency_key</strong> skips it.</div>
+        <div class="pr"><strong>Consumer credits, dies before committing offset</strong> → Kafka redelivers → idempotency_key skips. Exactly-once preserved.</div>
+        <div class="pr"><strong>Reconciliation:</strong> periodic SUM(ledger credits − debits) vs wallets.balance per account → mismatch → alert + rebuild from the immutable ledger. Closed-system invariant: Σ credits = Σ debits.</div>
+      </div>
+    </foreignObject>
+
+  </svg>
+</div>
+</body>
+</html>

@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: #0f1117;
+    color: #e0e0e0;
+    padding: 32px;
+    min-height: 100vh;
+  }
+
+  .page-title {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 6px;
+    letter-spacing: -0.3px;
+  }
+  .page-subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 32px;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .box {
+    border-radius: 10px;
+    padding: 16px 20px;
+    position: relative;
+  }
+  .box-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-bottom: 8px;
+    display: block;
+  }
+  .box-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .box-detail {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #aaa;
+  }
+  .box-detail strong { color: #ddd; font-weight: 600; }
+  .annotation {
+    font-size: 10.5px;
+    color: #888;
+    font-style: italic;
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+
+  .arrow-down {
+    text-align: center;
+    font-size: 20px;
+    color: #555;
+    line-height: 1;
+    padding: 2px 0;
+  }
+
+  /* ── Client ── */
+  .client {
+    background: #1a1d28;
+    border: 1.5px solid #3a3f55;
+    text-align: center;
+    max-width: 280px;
+    margin: 0 auto;
+    border-radius: 24px;
+    padding: 10px 28px;
+  }
+  .client .box-title { font-size: 14px; color: #ccc; }
+
+  /* ── API Gateway ── */
+  .gateway {
+    background: linear-gradient(135deg, #1f1528, #1a1225);
+    border: 1.5px solid #6c3d8e;
+    text-align: center;
+    max-width: 540px;
+    margin: 0 auto;
+  }
+  .gateway .box-label { color: #b07acc; }
+  .gateway .box-title { color: #d4a5f0; }
+
+  /* ── Three-column layout ── */
+  .triple-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+
+  /* ── Feed path ── */
+  .feed-path {
+    background: linear-gradient(135deg, #0f1a2e, #0d1520);
+    border: 1.5px solid #1e4a7a;
+  }
+  .feed-path .box-label { color: #4a90d9; }
+  .feed-path .box-title { color: #7ab8f5; }
+
+  /* ── Swipe path ── */
+  .swipe-path {
+    background: linear-gradient(135deg, #0f2518, #0d1a12);
+    border: 1.5px solid #1e7a3a;
+  }
+  .swipe-path .box-label { color: #27ae60; }
+  .swipe-path .box-title { color: #5dd88a; }
+
+  /* ── Profile path ── */
+  .profile-path {
+    background: linear-gradient(135deg, #2a1f0a, #1e1a12);
+    border: 1.5px solid #6b4f1e;
+  }
+  .profile-path .box-label { color: #d4a537; }
+  .profile-path .box-title { color: #f0c75e; }
+
+  .step-nums {
+    display: inline-block;
+    background: #223;
+    color: #7ab8f5;
+    border-radius: 3px;
+    padding: 0 5px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-right: 3px;
+  }
+  .step-nums.green {
+    background: #132;
+    color: #5dd88a;
+  }
+  .step-nums.gold {
+    background: #221;
+    color: #f0c75e;
+  }
+
+  /* ── Data Layer ── */
+  .data-layer {
+    background: #141620;
+    border: 1.5px solid #333;
+    padding: 20px;
+  }
+  .data-layer .box-label { color: #e74c3c; }
+  .data-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .db-box {
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .db-box .d-title {
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .db-box .d-type {
+    font-size: 10px;
+    margin-bottom: 6px;
+  }
+  .db-box .d-detail {
+    font-size: 10px;
+    line-height: 1.5;
+    text-align: left;
+  }
+
+  .db-profile {
+    background: #1a1810;
+    border: 1.5px solid #6b4f1e;
+  }
+  .db-profile .d-title { color: #f0c75e; }
+  .db-profile .d-type { color: #9a7a2a; }
+  .db-profile .d-detail { color: #887750; }
+
+  .db-elastic {
+    background: #111830;
+    border: 1.5px solid #2a4a7a;
+  }
+  .db-elastic .d-title { color: #7ab8f5; }
+  .db-elastic .d-type { color: #5580aa; }
+  .db-elastic .d-detail { color: #556688; }
+
+  .db-swipe {
+    background: #0d1a12;
+    border: 1.5px solid #1e7a3a;
+  }
+  .db-swipe .d-title { color: #5dd88a; }
+  .db-swipe .d-type { color: #2a8a4a; }
+  .db-swipe .d-detail { color: #447755; }
+
+  .db-redis {
+    background: #251515;
+    border: 2px solid #c0392b;
+  }
+  .db-redis .d-title { color: #f5a0a0; }
+  .db-redis .d-type { color: #aa5555; }
+  .db-redis .d-detail { color: #aa7777; }
+
+  .cdc-arrow {
+    text-align: center;
+    font-size: 11px;
+    color: #4a90d9;
+    padding: 6px 0;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Dedup Layer ── */
+  .dedup-layer {
+    background: #1a1420;
+    border: 1.5px solid #5a3d8e;
+    padding: 18px 20px;
+  }
+  .dedup-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #c9a0f0;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .dedup-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+  .dedup-box {
+    background: #221a2e;
+    border: 1px solid #4a3060;
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .dedup-box .dp-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #d4a5f0;
+    margin-bottom: 3px;
+  }
+  .dedup-box .dp-detail {
+    font-size: 10px;
+    color: #887aaa;
+    line-height: 1.5;
+  }
+
+  /* ── Decisions ── */
+  .decisions {
+    background: #18111a;
+    border: 1.5px dashed #8e3050;
+    padding: 20px 24px;
+  }
+  .decisions-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #f0a0b0;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .decisions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 32px;
+  }
+  .decision-item .d-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #ddd;
+    margin-bottom: 4px;
+  }
+  .decision-item .d-reason {
+    font-size: 11px;
+    color: #999;
+    line-height: 1.6;
+  }
+  .decision-item .d-reason em {
+    color: #bbb;
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  /* ── Notification ── */
+  .notif-box {
+    background: linear-gradient(135deg, #1a1018, #151015);
+    border: 1.5px solid #8e3050;
+    text-align: center;
+    max-width: 300px;
+    margin: 0 auto;
+  }
+  .notif-box .box-title { color: #f0a0b0; font-size: 13px; }
+  .notif-box .box-detail { color: #886070; font-size: 11px; }
+
+  .flow-label {
+    font-size: 10px;
+    color: #666;
+    text-align: center;
+    padding: 2px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-title">Tinder — High-Level Design</div>
+<div class="page-subtitle">20M DAU · ~40K swipes/sec · ~200 GB/day swipe data · strong consistency for matches · &lt; 300ms feed latency</div>
+
+<div class="container">
+
+  <!-- Client -->
+  <div class="client box">
+    <div class="box-title">📱 Mobile Client</div>
+    <div class="box-detail" style="font-size:11px; color:#888; margin-top:4px">Holds local swipe cache (last ~500 swipes) for client-side dedup</div>
+  </div>
+
+  <div class="arrow-down">↓</div>
+
+  <!-- API Gateway -->
+  <div class="gateway box">
+    <span class="box-label">Cross-cutting concerns</span>
+    <div class="box-title">API Gateway + Load Balancer</div>
+    <div class="box-detail">Auth (JWT) · rate limiting · validation · routes to Profile / Swipe Service</div>
+  </div>
+
+  <div class="flow-label" style="display:flex; justify-content:center; gap:180px; padding:4px 0;">
+    <span style="color:#d4a537">↙ POST /profile</span>
+    <span style="color:#4a90d9">↓ GET /feed</span>
+    <span style="color:#27ae60">↘ POST /swipe/{id}</span>
+  </div>
+
+  <!-- Three services -->
+  <div class="triple-row">
+
+    <!-- PROFILE SERVICE -->
+    <div class="profile-path box">
+      <span class="box-label">Profile Path</span>
+      <div class="box-title">Profile Service</div>
+      <div class="box-detail" style="margin-top:6px">
+        <span class="step-nums gold">1</span> Validate profile data<br>
+        <span class="step-nums gold">2</span> Write to Profile DB<br>
+        <span class="step-nums gold">3</span> CDC propagates to ES
+      </div>
+      <div class="annotation">
+        Low write volume.<br>
+        Source of truth for user data.
+      </div>
+    </div>
+
+    <!-- FEED GENERATION -->
+    <div class="feed-path box">
+      <span class="box-label">Feed Path — &lt; 300ms</span>
+      <div class="box-title">Feed Generation</div>
+      <div class="box-detail" style="margin-top:6px">
+        <span class="step-nums">1</span> Check <strong>Stack Cache</strong><br>
+        <span class="step-nums">2</span> Hit → return cached feed<br>
+        <span class="step-nums">3</span> Miss → query <strong>Elasticsearch</strong> (geo + age + gender + prefs)<br>
+        <span class="step-nums">4</span> <strong>Bloom filter</strong> dedup<br>
+        <span class="step-nums">5</span> Return ~200 profiles
+      </div>
+      <div class="annotation">
+        Cron pre-warms cache for active users.<br>
+        Client triggers refresh at ~150/200 swiped.
+      </div>
+    </div>
+
+    <!-- SWIPE SERVICE -->
+    <div class="swipe-path box">
+      <span class="box-label">Swipe Path — ~40K/sec</span>
+      <div class="box-title">Swipe Service</div>
+      <div class="box-detail" style="margin-top:6px">
+        <span class="step-nums green">1</span> Compute <strong>user_pair</strong> = sorted(A, B)<br>
+        <span class="step-nums green">2</span> <strong>Redis Lua</strong> (atomic):<br>
+        &nbsp;&nbsp;&nbsp;HSET our swipe + HGET theirs<br>
+        <span class="step-nums green">3</span> Both "yes"? → <strong>MATCH!</strong><br>
+        <span class="step-nums green">4</span> Write swipe to <strong>Cassandra</strong><br>
+        <span class="step-nums green">5</span> Update <strong>bloom filter</strong>
+      </div>
+      <div class="annotation">
+        Redis: atomic match detection.<br>
+        Cassandra: durable swipe storage.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Notification -->
+  <div class="notif-box box">
+    <div class="box-title">🔔 Push Notification (APNS / FCM)</div>
+    <div class="box-detail" style="margin-top:4px">On match: Person B sees "You Matched!" immediately · Person A gets push notification</div>
+  </div>
+
+  <!-- Data Layer -->
+  <div class="data-layer box">
+    <span class="box-label">Data Layer — Four stores, four access patterns</span>
+
+    <div class="data-grid">
+      <div class="db-box db-profile">
+        <div class="d-title">Profile DB</div>
+        <div class="d-type">PostgreSQL</div>
+        <div class="d-detail">
+          • Source of truth<br>
+          • User info + preferences<br>
+          • ACID transactions<br>
+          • Low write volume<br>
+          • Read for user's own prefs during feed query
+        </div>
+      </div>
+
+      <div class="db-box db-elastic">
+        <div class="d-title">Elasticsearch</div>
+        <div class="d-type">BKD tree + inverted index</div>
+        <div class="d-detail">
+          • Powers feed query<br>
+          • Geo + age + gender + prefs in one query<br>
+          • Fed via CDC from Profile DB<br>
+          • Read-optimised search copy<br>
+          • NOT source of truth
+        </div>
+      </div>
+
+      <div class="db-box db-swipe">
+        <div class="d-title">Swipe DB</div>
+        <div class="d-type">Cassandra</div>
+        <div class="d-detail">
+          • 40K writes/sec, 200GB/day<br>
+          • Partition key: user_pair<br>
+          • Write-optimised (commitlog → memtable → SSTable)<br>
+          • Durable swipe history<br>
+          • Source for bloom filter rebuild
+        </div>
+      </div>
+
+      <div class="db-box db-redis">
+        <div class="d-title">Redis</div>
+        <div class="d-type">Clustered, Lua scripts</div>
+        <div class="d-detail">
+          • Atomic match detection<br>
+          • Lua: HSET + HGET in one op<br>
+          • user_pair key → same node<br>
+          • Consistent hash ring<br>
+          • Bloom filters cached here
+        </div>
+      </div>
+    </div>
+
+    <div class="cdc-arrow">Profile DB ━━ CDC (Debezium / Kafka Connect) ━━→ Elasticsearch &nbsp;&nbsp;|&nbsp;&nbsp; Swipe writes go to Redis (real-time) + Cassandra (durable) in parallel</div>
+  </div>
+
+  <!-- Dedup Layer -->
+  <div class="dedup-layer box">
+    <div class="dedup-title">Three-Layer Dedup Stack — "Don't Re-Show Swiped Profiles"</div>
+    <div class="dedup-grid">
+      <div class="dedup-box">
+        <div class="dp-title">Layer 1: Client Cache</div>
+        <div class="dp-detail">Last ~500 swipes on device.<br>Catches replication-lag misses.<br>Zero server cost.</div>
+      </div>
+      <div class="dedup-box">
+        <div class="dp-title">Layer 2: Bloom Filter</div>
+        <div class="dp-detail">~60 KB per heavy user in Redis.<br>O(1) check, no false negatives.<br>Rare false positives (harmless).<br>Rebuild from Cassandra if lost.</div>
+      </div>
+      <div class="dedup-box">
+        <div class="dp-title">Layer 3: Cassandra Query</div>
+        <div class="dp-detail">Full swipe history (source of truth).<br>Fallback for light users.<br>Used for bloom filter rebuilds.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Key Decisions -->
+  <div class="decisions box">
+    <div class="decisions-title">Key Decisions &amp; Why</div>
+    <div class="decisions-grid">
+      <div class="decision-item">
+        <div class="d-title">Redis Lua for match detection</div>
+        <div class="d-reason">
+          HSET + HGET in one atomic script → <em>race condition impossible</em>.<br>
+          user_pair key → both swipe directions on same Redis node.<br>
+          Cassandra LWT alternative too slow (Paxos round-trips).
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Cassandra for swipe storage</div>
+        <div class="d-reason">
+          <em>40K writes/sec, 200GB/day</em> — write-optimised engine.<br>
+          Partition by user_pair → both swipe directions colocated.<br>
+          Horizontal scaling built in. Postgres can't handle this volume.
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Elasticsearch for feed generation</div>
+        <div class="d-reason">
+          <em>Geo (BKD tree) + age + gender + preferences</em> in one query.<br>
+          Relational B-tree can't combine these filters efficiently.<br>
+          Synced from Profile DB via CDC — NOT source of truth.
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Pre-computed stack cache + ES fallback</div>
+        <div class="d-reason">
+          Cache hit: <em>&lt; 10ms</em>. ES fallback: &lt; 300ms.<br>
+          Cron pre-warms for active users. TTL &lt; 1 hour.<br>
+          Client triggers refresh at ~150/200 swiped.
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Bloom filter for dedup (heavy users)</div>
+        <div class="d-reason">
+          50K swipes as UUIDs = 800 KB. Bloom filter = <em>~60 KB</em>.<br>
+          O(1) check. No false negatives (never re-show).<br>
+          Rebuild from Cassandra on cache loss. Resize by drop-rate trigger.
+        </div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Strong consistency for swipes, eventual for feed</div>
+        <div class="d-reason">
+          Missed match = <em>permanent loss</em> → Redis atomic ops.<br>
+          Stale feed profile = <em>temporary annoyance</em> → CDC + TTL.<br>
+          Different data, different consistency posture.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reconciliation note -->
+  <div style="background: #14161f; border: 1px solid #333; border-radius: 8px; padding: 14px 20px; text-align: center;">
+    <div style="font-size: 12px; font-weight: 700; color: #aaa; margin-bottom: 6px;">Failure Recovery</div>
+    <div style="font-size: 11px; color: #777; line-height: 1.6;">
+      Redis crash → rebuild from Cassandra (recent swipes for affected key range) · Reconciliation job scans for missed matches (mutual right-swipes without match record) · Idempotent match creation (deterministic match_id + IF NOT EXISTS) prevents duplicate notifications
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

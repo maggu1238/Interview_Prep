@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: #0f1117;
+    color: #e0e0e0;
+    padding: 32px;
+    min-height: 100vh;
+  }
+  .page-title { text-align: center; font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 6px; letter-spacing: -0.3px; }
+  .page-subtitle { text-align: center; font-size: 13px; color: #888; margin-bottom: 32px; }
+  .container { max-width: 1150px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+  .box { border-radius: 10px; padding: 16px 20px; position: relative; }
+  .box-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 8px; display: block; }
+  .box-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .box-detail { font-size: 12px; line-height: 1.6; color: #aaa; }
+  .box-detail strong { color: #ddd; font-weight: 600; }
+  .annotation { font-size: 10.5px; color: #888; font-style: italic; margin-top: 6px; line-height: 1.5; }
+  .arrow-down { text-align: center; font-size: 20px; color: #555; line-height: 1; padding: 2px 0; }
+
+  .step-nums { display: inline-block; background: #223; color: #7ab8f5; border-radius: 3px; padding: 0 5px; font-size: 10px; font-weight: 700; margin-right: 3px; }
+  .step-nums.green { background: #132; color: #5dd88a; }
+  .step-nums.gold { background: #221; color: #f0c75e; }
+
+  .scale-badge {
+    display: inline-block; font-size: 9px; font-weight: 700; padding: 2px 7px;
+    border-radius: 3px; margin-left: 8px; vertical-align: middle;
+  }
+  .badge-green { background: #132; color: #5dd88a; border: 1px solid #1e7a3a; }
+  .badge-yellow { background: #221; color: #f0c75e; border: 1px solid #6b4f1e; }
+
+  /* ── Two-layer architecture ── */
+  .two-layer { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .layer-box { border-radius: 10px; padding: 12px 16px; text-align: center; }
+  .layer-realtime { background: linear-gradient(135deg, #251515, #1a1010); border: 1.5px solid #c0392b; }
+  .layer-realtime .l-title { font-size: 13px; font-weight: 700; color: #f5a0a0; margin-bottom: 4px; }
+  .layer-realtime .l-detail { font-size: 10px; color: #aa7777; line-height: 1.4; }
+  .layer-durable { background: linear-gradient(135deg, #0f2518, #0d1a12); border: 1.5px solid #1e7a3a; }
+  .layer-durable .l-title { font-size: 13px; font-weight: 700; color: #5dd88a; margin-bottom: 4px; }
+  .layer-durable .l-detail { font-size: 10px; color: #447755; line-height: 1.4; }
+
+  /* ── Clients ── */
+  .clients-row { display: flex; justify-content: center; gap: 24px; }
+  .client { background: #1a1d28; border: 1.5px solid #3a3f55; text-align: center; border-radius: 24px; padding: 8px 20px; }
+  .client .box-title { font-size: 12px; color: #ccc; }
+  .client-sub { font-size: 9px; color: #666; margin-top: 2px; }
+
+  /* ── LB ── */
+  .lb { background: linear-gradient(135deg, #1f1528, #1a1225); border: 1.5px solid #6c3d8e; text-align: center; max-width: 500px; margin: 0 auto; }
+  .lb .box-label { color: #b07acc; }
+  .lb .box-title { color: #d4a5f0; }
+
+  /* ── Chat Servers ── */
+  .servers-row { display: flex; justify-content: center; gap: 12px; }
+  .chat-server { background: linear-gradient(135deg, #0f1a2e, #0d1520); border: 1.5px solid #1e4a7a; flex: 1; max-width: 220px; }
+  .chat-server .box-label { color: #4a90d9; }
+  .chat-server .box-title { color: #7ab8f5; font-size: 13px; }
+
+  /* ── Redis ── */
+  .pubsub { background: #251515; border: 2px solid #c0392b; }
+  .pubsub .box-label { color: #f5a0a0; }
+  .pubsub .box-title { color: #f5a0a0; }
+  .channels { display: flex; gap: 5px; justify-content: center; margin-top: 6px; flex-wrap: wrap; }
+  .channel { background: #351520; border: 1px solid #6a3048; border-radius: 3px; padding: 2px 8px; font-size: 9px; color: #e0a0b8; font-family: 'SF Mono', monospace; }
+
+  /* ── Presence ── */
+  .presence-box { background: linear-gradient(135deg, #1a1018, #151015); border: 1.5px solid #8e3050; }
+  .presence-box .box-label { color: #e07a9a; }
+  .presence-box .box-title { color: #f0a0b0; font-size: 13px; }
+
+  /* ── Split row ── */
+  .split-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* ── Write / Reconnect paths ── */
+  .write-path { background: linear-gradient(135deg, #0f2518, #0d1a12); border: 1.5px solid #1e7a3a; }
+  .write-path .box-label { color: #27ae60; }
+  .write-path .box-title { color: #5dd88a; }
+  .read-path { background: linear-gradient(135deg, #2a1f0a, #1e1a12); border: 1.5px solid #6b4f1e; }
+  .read-path .box-label { color: #d4a537; }
+  .read-path .box-title { color: #f0c75e; }
+
+  /* ── DB Layer ── */
+  .db-layer { background: #141620; border: 1.5px solid #333; padding: 18px 20px; }
+  .db-layer .box-label { color: #e74c3c; }
+  .db-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .db-box { border-radius: 8px; padding: 10px; text-align: center; }
+  .db-box .d-title { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+  .db-box .d-type { font-size: 9px; margin-bottom: 4px; }
+  .db-box .d-detail { font-size: 9px; line-height: 1.4; text-align: left; }
+
+  .db-msg { background: #111830; border: 1.5px solid #2a4a7a; }
+  .db-msg .d-title { color: #7ab8f5; }
+  .db-msg .d-type { color: #5580aa; }
+  .db-msg .d-detail { color: #556688; }
+  .db-inbox { background: #0d1a12; border: 1.5px solid #1e7a3a; }
+  .db-inbox .d-title { color: #5dd88a; }
+  .db-inbox .d-type { color: #2a8a4a; }
+  .db-inbox .d-detail { color: #447755; }
+  .db-other { background: #1a1810; border: 1px solid #5a5020; }
+  .db-other .d-title { color: #f0c75e; }
+  .db-other .d-type { color: #9a7a2a; }
+  .db-other .d-detail { color: #887750; }
+
+  /* ── External services row ── */
+  .ext-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .ext-box { border-radius: 10px; padding: 12px 16px; text-align: center; }
+  .blob-box { background: linear-gradient(135deg, #1a1810, #151210); border: 1.5px solid #6b4f1e; }
+  .blob-box .box-title { color: #f0c75e; font-size: 13px; }
+  .push-box { background: linear-gradient(135deg, #1a1018, #151015); border: 1.5px solid #8e3050; }
+  .push-box .box-title { color: #f0a0b0; font-size: 13px; }
+
+  /* ── Heartbeat / Reconnect ── */
+  .resilience-box { background: #14161f; border: 1px solid #333; border-radius: 8px; padding: 14px 20px; }
+  .res-title { font-size: 12px; font-weight: 700; color: #aaa; margin-bottom: 8px; text-align: center; }
+  .res-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .res-item { text-align: center; }
+  .res-item .ri-title { font-size: 11px; font-weight: 700; color: #ddd; margin-bottom: 3px; }
+  .res-item .ri-detail { font-size: 9.5px; color: #777; line-height: 1.4; }
+
+  /* ── Decisions ── */
+  .decisions { background: #18111a; border: 1.5px dashed #8e3050; padding: 18px 22px; }
+  .decisions-title { font-size: 15px; font-weight: 700; color: #f0a0b0; text-align: center; margin-bottom: 14px; }
+  .decisions-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px 24px; }
+  .decision-item .d-title { font-size: 11px; font-weight: 700; color: #ddd; margin-bottom: 3px; }
+  .decision-item .d-reason { font-size: 10px; color: #999; line-height: 1.5; }
+  .decision-item .d-reason em { color: #bbb; font-style: normal; font-weight: 600; }
+
+  /* ── Bottlenecks ── */
+  .bottlenecks { background: linear-gradient(135deg, #1a1510, #151010); border: 1.5px solid #6b3f1e; border-radius: 10px; padding: 16px 20px; }
+  .bn-title { font-size: 14px; font-weight: 700; color: #f0a060; text-align: center; margin-bottom: 12px; }
+  .bn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .bn-item { background: #1a1208; border: 1px solid #4a3010; border-radius: 6px; padding: 10px 12px; }
+  .bn-item .bi-title { font-size: 11px; font-weight: 700; color: #f0c75e; margin-bottom: 3px; }
+  .bn-item .bi-detail { font-size: 10px; color: #997750; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<div class="page-title">WhatsApp / Chat System — Complete HLD</div>
+<div class="page-subtitle">2B users · 200M concurrent · ~100K msgs/sec · ~400K DB writes/sec · guaranteed delivery · sub-500ms · 30-day retention</div>
+
+<div class="container">
+
+  <!-- Two-Layer Architecture -->
+  <div class="two-layer">
+    <div class="layer-box layer-realtime">
+      <div class="l-title">Real-Time Layer (best-effort, ephemeral)</div>
+      <div class="l-detail">Redis Pub/Sub · WebSocket push · In-memory connection map · Fast but lossy — if it fails, inbox catches it</div>
+    </div>
+    <div class="layer-box layer-durable">
+      <div class="l-title">Durability Layer (guaranteed, persistent)</div>
+      <div class="l-detail">Message table · Inbox table · ACK-based cleanup · Every message persisted BEFORE real-time push attempted</div>
+    </div>
+  </div>
+
+  <!-- Clients -->
+  <div class="clients-row">
+    <div class="client box">
+      <div class="box-title">📱 User A</div>
+      <div class="client-sub">phone · jittered reconnect on failure</div>
+    </div>
+    <div class="client box">
+      <div class="box-title">📱 User B</div>
+      <div class="client-sub">phone · separate inbox per device</div>
+    </div>
+    <div class="client box">
+      <div class="box-title">💻 User B</div>
+      <div class="client-sub">laptop · separate inbox per device</div>
+    </div>
+  </div>
+
+  <div class="arrow-down">↕ WebSocket (bidirectional · HTTP upgrade → 101 Switching Protocols)</div>
+
+  <!-- L4 LB -->
+  <div class="lb box">
+    <span class="box-label">TCP-level routing · transparent pipe <span class="scale-badge badge-green">🟢 10×</span></span>
+    <div class="box-title">L4 Load Balancer</div>
+    <div class="box-detail">Assigns entire TCP stream to one Chat Server (round-robin / least-connections) · NOT consistent hashing · servers are interchangeable · cloud-managed, scales transparently</div>
+  </div>
+
+  <div class="arrow-down">↕</div>
+
+  <!-- Chat Servers -->
+  <div class="servers-row">
+    <div class="chat-server box">
+      <span class="box-label">Stateful <span class="scale-badge badge-green">🟢 10×</span></span>
+      <div class="box-title">Chat Server 1</div>
+      <div class="box-detail" style="font-size:10px;">
+        In-memory: <code style="color:#d4b84a;font-size:9px;">user_A→ws</code><br>
+        Subscribes: <code style="color:#d4b84a;font-size:9px;">user:A</code> + per-chat channels<br>
+        Heartbeat ping every 10-30s<br>
+        3 missed pongs → declare dead
+      </div>
+    </div>
+    <div class="chat-server box">
+      <span class="box-label">Stateful <span class="scale-badge badge-green">🟢 10×</span></span>
+      <div class="box-title">Chat Server 2</div>
+      <div class="box-detail" style="font-size:10px;">
+        In-memory: <code style="color:#d4b84a;font-size:9px;">user_B_phone→ws, user_B_laptop→ws</code><br>
+        Subscribes: <code style="color:#d4b84a;font-size:9px;">user:B_phone, user:B_laptop</code><br>
+        Ref count for per-chat channels<br>
+        0→1: subscribe · 1→0: unsubscribe
+      </div>
+    </div>
+    <div class="chat-server box">
+      <span class="box-label">~200 servers (2K at 10×)</span>
+      <div class="box-title">Chat Server N</div>
+      <div class="box-detail" style="font-size:10px;">
+        ~1M connections each<br>
+        Any server serves any user<br>
+        State rebuilds in ms on reconnect<br>
+        Clone to scale — no coordination
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center; font-size:10px; color:#c0392b; padding:3px 0;">↕ subscribe / publish · per-user channels (1:1 + small groups) · per-chat channels (groups ≥ 25)</div>
+
+  <!-- Redis Pub/Sub -->
+  <div class="pubsub box">
+    <span class="box-label">Real-time routing — ephemeral, in-memory, no persistence <span class="scale-badge badge-yellow">🟡 10×</span></span>
+    <div class="box-title">Redis Pub/Sub Cluster (~200 nodes, consistent hash by userId)</div>
+    <div class="box-detail">1 channel per connected user + per-chat channels for large groups · near-zero cost (in-memory pointers) · NOT Kafka (50KB/topic × 1B = 50TB waste) · fire-and-forget; inbox is durability backstop</div>
+    <div class="channels">
+      <span class="channel">user:A</span>
+      <span class="channel">user:B_phone</span>
+      <span class="channel">user:B_laptop</span>
+      <span class="channel">chat:CompanyGroup</span>
+      <span class="channel">chat:AlumniGroup</span>
+      <span class="channel">…</span>
+    </div>
+    <div class="annotation">⚠ At 10×: connection fan-out (2K Chat Servers × 2K Redis nodes) needs capacity planning</div>
+  </div>
+
+  <!-- Presence -->
+  <div class="presence-box box" style="max-width:700px; margin:0 auto;">
+    <span class="box-label">Hybrid push + pull · ~70K ops/sec (vs 3M/sec naive) <span class="scale-badge badge-green">🟢 10×</span></span>
+    <div class="box-title">Presence — Redis Hash per User</div>
+    <div class="box-detail" style="text-align:center;">
+      <code style="font-size:10px;color:#d4b84a;">presence:{userId} → {status, lastSeen, serverId}</code><br>
+      Pull on chat open (one-time lookup) · Push while chat is open (piggyback on existing WS) · Write only on status transitions (~5/user/day) · Large groups ≥ 25: aggregate "48 online" or no presence
+    </div>
+  </div>
+
+  <!-- Send / Reconnect Paths -->
+  <div class="split-row">
+    <div class="write-path box">
+      <span class="box-label">Send Path — every message</span>
+      <div class="box-title">Durability Before Delivery</div>
+      <div class="box-detail" style="margin-top:6px">
+        <span class="step-nums green">1</span> Receive <strong>sendMessage</strong> via WS<br>
+        <span class="step-nums green">2</span> Look up <strong>ChatParticipant</strong> → recipients<br>
+        <span class="step-nums green">3</span> <strong>Persist:</strong> Message table + Inbox (per-client)<br>
+        <span class="step-nums green">4</span> Return SUCCESS to sender<br>
+        <span class="step-nums green">5</span> Publish to Redis channels (per-user or per-chat)<br>
+        <span class="step-nums green">6</span> Recipient server → push via WS → wait <strong>ACK</strong><br>
+        <span class="step-nums green">7</span> ACK → delete inbox entry
+      </div>
+      <div class="annotation">If steps 5-7 fail (dead socket, Redis down), inbox catches it on reconnect.</div>
+    </div>
+    <div class="read-path box">
+      <span class="box-label">Reconnect Path — offline → online</span>
+      <div class="box-title">Inbox Drain + Channel Subscribe</div>
+      <div class="box-detail" style="margin-top:6px">
+        <span class="step-nums gold">1</span> Connect → L4 LB → <strong>any</strong> Chat Server<br>
+        <span class="step-nums gold">2</span> Subscribe to Redis channels (user + large groups)<br>
+        <span class="step-nums gold">3</span> Query <strong>Inbox</strong>: undelivered for this client<br>
+        <span class="step-nums gold">4</span> Batch-fetch content from <strong>Message table</strong><br>
+        <span class="step-nums gold">5</span> Push all missed messages via WS<br>
+        <span class="step-nums gold">6</span> Client ACKs each → delete inbox entries
+      </div>
+      <div class="annotation">Jittered reconnect delay on client (random 0-30s) prevents thundering herd on server crash.</div>
+    </div>
+  </div>
+
+  <!-- DB Layer -->
+  <div class="db-layer box">
+    <span class="box-label">Storage Layer — Cassandra / DynamoDB · ~400K writes/sec · write-optimized <span class="scale-badge badge-yellow">🟡 10×</span></span>
+    <div class="db-grid">
+      <div class="db-box db-msg">
+        <div class="d-title">Message Table</div>
+        <div class="d-type">PK: chatId · Sort: messageId</div>
+        <div class="d-detail">• 1 write/msg (not per recipient)<br>• "Last 50 in this chat" = 1 partition scan<br>• Time-sortable ID (Snowflake/ULID)<br>• TTL: 30 days</div>
+      </div>
+      <div class="db-box db-inbox">
+        <div class="d-title">Inbox Table ⚠</div>
+        <div class="d-type">PK: recipientClientId · Sort: messageId</div>
+        <div class="d-detail">• 1 write PER RECIPIENT (fan-out)<br>• Deleted on ACK → high churn<br>• ⚠ Tombstone pressure at 10×<br>• TTL: 30 days backstop</div>
+      </div>
+      <div class="db-box db-other">
+        <div class="d-title">Supporting Tables</div>
+        <div class="d-type">ChatParticipant · UserChat · User · Client</div>
+        <div class="d-detail">• ChatParticipant: PK=chatId (fan-out lookup)<br>• UserChat: PK=userId (denorm reverse)<br>• Client: PK=userId (device list)<br>• Low write volume</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- External Services -->
+  <div class="ext-row">
+    <div class="ext-box blob-box">
+      <span class="box-label" style="color:#d4a537;">Media — Presigned URLs <span class="scale-badge badge-green">🟢 10×</span></span>
+      <div class="box-title">Blob Storage (S3) + CDN</div>
+      <div class="box-detail" style="font-size:10.5px;">Client uploads/downloads directly (NOT through Chat Server) · Chat path only sees lightweight attachmentId reference · CDN caches group media (avoids 100× download from S3)</div>
+    </div>
+    <div class="ext-box push-box">
+      <span class="box-label" style="color:#e07a9a;">Offline Fallback <span class="scale-badge badge-green">🟢 10×</span></span>
+      <div class="box-title">🔔 Push Notification (APNS / FCM)</div>
+      <div class="box-detail" style="font-size:10.5px;">Recipient offline (no Redis subscriber) → push notification · "New message" alert · Actual content delivered on reconnect via inbox · Batch + rate-limit per user</div>
+    </div>
+  </div>
+
+  <!-- Resilience -->
+  <div class="resilience-box">
+    <div class="res-title">Connection Resilience &amp; Failure Handling</div>
+    <div class="res-grid">
+      <div class="res-item">
+        <div class="ri-title">Heartbeat Detection</div>
+        <div class="ri-detail">App-level ping/pong every 10-30s<br>3 missed → declare dead (~30-90s)<br>Also keeps alive through middleboxes<br>(TCP keepalive too slow: 2hrs)</div>
+      </div>
+      <div class="res-item">
+        <div class="ri-title">Dead Window Safety</div>
+        <div class="ri-detail">0-30s: server pushes to dead socket<br>No ACK → inbox entry stays<br>Real-time layer silently fails<br>Durability layer catches it — guaranteed</div>
+      </div>
+      <div class="res-item">
+        <div class="ri-title">Thundering Herd Protection</div>
+        <div class="ri-detail">Server crash: 1M clients detect at once<br>Client jitter: random(0, 30s) delay<br>→ 33K/sec instead of 1M in 2s<br>Exponential backoff on retry failures</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottlenecks at 10× -->
+  <div class="bottlenecks">
+    <div class="bn-title">⚠ Bottlenecks at 10× (200M → 2B concurrent)</div>
+    <div class="bn-grid">
+      <div class="bn-item">
+        <div class="bi-title">🟡 Cassandra Compaction Pressure</div>
+        <div class="bi-detail">Inbox table: ~4M writes/sec with high churn (insert on send, delete on ACK). Tombstones accumulate between compaction cycles → reads slow down. Fix: LeveledCompactionStrategy, CPU headroom, monitor compaction lag. Gradual degradation (not cliff).</div>
+      </div>
+      <div class="bn-item">
+        <div class="bi-title">🟡 Redis Connection Fan-Out</div>
+        <div class="bi-detail">2,000 Chat Servers × 2,000 Redis nodes. Each Chat Server needs connections to many Redis nodes (users spread across cluster). Fix: lazy connection establishment, connection pooling, capacity planning. Operational, not architectural.</div>
+      </div>
+      <div class="bn-item">
+        <div class="bi-title">🟡 Storage Volume (1.2 PB steady-state)</div>
+        <div class="bi-detail">40 TB/day × 30-day TTL = ~1.2 PB across Cassandra cluster (~300 nodes). 30-day TTL is the saving grace — without it, unbounded growth. Money + operational discipline.</div>
+      </div>
+      <div class="bn-item">
+        <div class="bi-title">🟢 Everything Else Scales Linearly</div>
+        <div class="bi-detail">L4 LB (cloud-managed), Chat Servers (clone freely, interchangeable), Blob/CDN (cloud-managed), Push Notifications (stateless sender, batch). No architectural changes needed at 10×.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Key Decisions -->
+  <div class="decisions box">
+    <div class="decisions-title">Key Decisions &amp; Why</div>
+    <div class="decisions-grid">
+      <div class="decision-item">
+        <div class="d-title">WebSocket + L4 LB</div>
+        <div class="d-reason">Bidirectional; L4 = <em>lower overhead</em> (no HTTP to inspect after upgrade)</div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Redis Pub/Sub (not Kafka)</div>
+        <div class="d-reason"><em>Near-zero cost</em> channels; inbox = durability backstop; Kafka = 50TB waste at 1B users</div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Per-user + per-chat adaptive</div>
+        <div class="d-reason">1:1: <em>1 sub/user</em>; groups ≥ 25: <em>1 publish vs N</em>; threshold tunable</div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Persist BEFORE push</div>
+        <div class="d-reason">Message survives regardless of recipient state; <em>dead window</em> can't lose messages</div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Cassandra / DynamoDB</div>
+        <div class="d-reason"><em>400K writes/sec</em> with fan-out; write-optimized; native TTL cleanup</div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Message + Inbox separate</div>
+        <div class="d-reason">Different keys: <em>chatId vs recipientClientId</em>; same index+record pattern as Yelp</div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Presigned URLs for media</div>
+        <div class="d-reason">Keep binary <em>off chat path</em>; CDN for group downloads; chat servers stay lightweight</div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Round-robin (not consistent hash)</div>
+        <div class="d-reason">State rebuilds in ms; servers <em>interchangeable</em>; no rebalancing on failure</div>
+      </div>
+      <div class="decision-item">
+        <div class="d-title">Hybrid presence (push + pull)</div>
+        <div class="d-reason"><em>70K vs 3M ops/sec</em>; push only while chat open; no presence for large groups</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

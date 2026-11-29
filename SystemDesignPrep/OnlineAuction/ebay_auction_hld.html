@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Auction (eBay) — HLD</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f7f8fa;
+    --border: #d0d4dc;
+    --text: #1a1d23;
+    --text-muted: #5a6070;
+    --accent-blue: #2563eb;
+    --accent-green: #16a34a;
+    --accent-orange: #ea580c;
+    --accent-purple: #7c3aed;
+    --accent-red: #dc2626;
+    --flow-bid: #2563eb;
+    --flow-sse: #16a34a;
+    --flow-auction: #ea580c;
+    --flow-pubsub: #7c3aed;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2e3345;
+      --text: #e2e4ea;
+      --text-muted: #8890a4;
+      --accent-blue: #60a5fa;
+      --accent-green: #4ade80;
+      --accent-orange: #fb923c;
+      --accent-purple: #a78bfa;
+      --accent-red: #f87171;
+      --flow-bid: #60a5fa;
+      --flow-sse: #4ade80;
+      --flow-auction: #fb923c;
+      --flow-pubsub: #a78bfa;
+    }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px;
+    overflow-x: auto;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-line {
+    width: 28px;
+    height: 3px;
+    border-radius: 2px;
+  }
+  .canvas {
+    position: relative;
+    width: 1180px;
+    height: 820px;
+    margin: 0 auto;
+  }
+  .box {
+    position: absolute;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.35;
+    z-index: 2;
+  }
+  .box .detail {
+    font-weight: 400;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .box.highlight-blue { border-color: var(--accent-blue); }
+  .box.highlight-green { border-color: var(--accent-green); }
+  .box.highlight-orange { border-color: var(--accent-orange); }
+  .box.highlight-purple { border-color: var(--accent-purple); }
+  .box.db {
+    border-radius: 8px 8px 20px 20px;
+  }
+  svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    overflow: visible;
+  }
+  .flow-label {
+    font-size: 11px;
+    font-weight: 500;
+    fill: var(--text-muted);
+  }
+  .step-num {
+    font-size: 10px;
+    font-weight: 700;
+    fill: white;
+  }
+  .nfr-badge {
+    position: absolute;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    z-index: 3;
+    white-space: nowrap;
+  }
+  .nfr-consistency {
+    background: var(--accent-blue);
+    color: white;
+  }
+  .nfr-durability {
+    background: var(--accent-red);
+    color: white;
+  }
+  .nfr-realtime {
+    background: var(--accent-green);
+    color: white;
+  }
+  .nfr-scale {
+    background: var(--accent-purple);
+    color: white;
+  }
+  .section-label {
+    position: absolute;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    z-index: 2;
+  }
+</style>
+</head>
+<body>
+
+<h1>Online Auction (eBay) — High-Level Design</h1>
+<p class="subtitle">Area 12 · Trading / Bidding / Exchange · 10M concurrent auctions · ~15K bids/sec peak</p>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-line" style="background: var(--flow-auction)"></div> Auction creation flow</div>
+  <div class="legend-item"><div class="legend-line" style="background: var(--flow-bid)"></div> Bid placement flow</div>
+  <div class="legend-item"><div class="legend-line" style="background: var(--flow-sse)"></div> Real-time SSE flow</div>
+  <div class="legend-item"><div class="legend-line" style="background: var(--flow-pubsub)"></div> Pub/Sub coordination</div>
+  <div class="legend-item"><div class="legend-line" style="background: var(--border); border-top: 2px dashed var(--text-muted); height:0"></div> Read path</div>
+</div>
+
+<div class="canvas">
+
+  <!-- SECTION LABELS -->
+  <div class="section-label" style="left:18px; top:0px;">Client Layer</div>
+  <div class="section-label" style="left:248px; top:0px;">Gateway</div>
+  <div class="section-label" style="left:440px; top:0px;">Ingestion</div>
+  <div class="section-label" style="left:640px; top:0px;">Services</div>
+  <div class="section-label" style="left:920px; top:0px;">Storage</div>
+
+  <!-- BOXES -->
+
+  <!-- Client -->
+  <div class="box" style="left:20px; top:200px; width:120px;">
+    Client
+    <div class="detail">Web / Mobile App</div>
+  </div>
+
+  <!-- API Gateway -->
+  <div class="box" style="left:220px; top:140px; width:140px;">
+    API Gateway
+    <div class="detail">Auth (JWT) · Rate limit<br>Routing</div>
+  </div>
+
+  <!-- Kafka -->
+  <div class="box highlight-blue" style="left:440px; top:200px; width:140px;">
+    Kafka
+    <div class="detail">Bids topic<br>Partition by auctionId<br>acks=all</div>
+  </div>
+
+  <!-- Bid Service -->
+  <div class="box highlight-blue" style="left:650px; top:200px; width:150px;">
+    Bid Service
+    <div class="detail">OCC validation<br>Consumer group<br>Auto-scaled (stateless)</div>
+  </div>
+
+  <!-- Auction Service -->
+  <div class="box highlight-orange" style="left:650px; top:80px; width:150px;">
+    Auction Service
+    <div class="detail">CRUD for auctions<br>Read path for viewers<br>Auto-scaled (stateless)</div>
+  </div>
+
+  <!-- Postgres -->
+  <div class="box db" style="left:920px; top:140px; width:200px;">
+    Postgres
+    <div class="detail">Shard by auctionId<br>Auctions (+ maxBidPrice)<br>Bids (with status)<br>Items</div>
+  </div>
+
+  <!-- Redis Pub/Sub -->
+  <div class="box highlight-purple" style="left:650px; top:400px; width:150px;">
+    Redis Pub/Sub
+    <div class="detail">Channel per auctionId<br>Ephemeral coordination</div>
+  </div>
+
+  <!-- SSE Server 1 -->
+  <div class="box highlight-green" style="left:420px; top:380px; width:140px;">
+    SSE Server A
+    <div class="detail">Tracks auctionId →<br>Set&lt;connections&gt;<br>Subscribes to Redis channels</div>
+  </div>
+
+  <!-- SSE Server 2 -->
+  <div class="box highlight-green" style="left:420px; top:500px; width:140px;">
+    SSE Server B
+    <div class="detail">Tracks auctionId →<br>Set&lt;connections&gt;<br>Subscribes to Redis channels</div>
+  </div>
+
+  <!-- SSE Server N -->
+  <div class="box highlight-green" style="left:420px; top:620px; width:140px;">
+    SSE Server N
+    <div class="detail">~100K connections each<br>LB-distributed</div>
+  </div>
+
+  <!-- Watchers -->
+  <div class="box" style="left:20px; top:380px; width:120px;">
+    Watchers
+    <div class="detail">Users viewing<br>auction live</div>
+  </div>
+
+  <div class="box" style="left:20px; top:500px; width:120px;">
+    Watchers
+    <div class="detail">More users on<br>different server</div>
+  </div>
+
+  <div class="box" style="left:20px; top:620px; width:120px;">
+    Watchers
+    <div class="detail">More users on<br>different server</div>
+  </div>
+
+
+  <!-- NFR BADGES -->
+  <div class="nfr-consistency" class="nfr-badge" style="position:absolute; font-size:10px; font-weight:600; padding:2px 7px; border-radius:4px; z-index:3; white-space:nowrap; background:var(--accent-blue); color:white; left:855px; top:222px;">NFR1: OCC here</div>
+  <div class="nfr-durability" class="nfr-badge" style="position:absolute; font-size:10px; font-weight:600; padding:2px 7px; border-radius:4px; z-index:3; white-space:nowrap; background:var(--accent-red); color:white; left:453px; top:180px;">NFR2: Durability</div>
+  <div class="nfr-realtime" class="nfr-badge" style="position:absolute; font-size:10px; font-weight:600; padding:2px 7px; border-radius:4px; z-index:3; white-space:nowrap; background:var(--accent-green); color:white; left:235px; top:380px;">NFR3: Real-time</div>
+  <div class="nfr-scale" class="nfr-badge" style="position:absolute; font-size:10px; font-weight:600; padding:2px 7px; border-radius:4px; z-index:3; white-space:nowrap; background:var(--accent-purple); color:white; left:935px; top:120px;">NFR4: Sharded</div>
+
+
+  <!-- SVG ARROWS -->
+  <svg xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrow-blue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="var(--flow-bid)"/>
+      </marker>
+      <marker id="arrow-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="var(--flow-sse)"/>
+      </marker>
+      <marker id="arrow-orange" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="var(--flow-auction)"/>
+      </marker>
+      <marker id="arrow-purple" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="var(--flow-pubsub)"/>
+      </marker>
+      <marker id="arrow-gray" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="var(--text-muted)"/>
+      </marker>
+    </defs>
+
+    <!-- === FLOW A: Auction Creation (Orange) === -->
+    <!-- A1: Client → API Gateway -->
+    <line x1="140" y1="210" x2="218" y2="175" stroke="var(--flow-auction)" stroke-width="2.5" marker-end="url(#arrow-orange)"/>
+    <text x="155" y="182" class="flow-label" fill="var(--flow-auction)">POST /auctions</text>
+
+    <!-- A2: API Gateway → Auction Service -->
+    <line x1="360" y1="155" x2="648" y2="105" stroke="var(--flow-auction)" stroke-width="2.5" marker-end="url(#arrow-orange)"/>
+    <text x="460" y="118" class="flow-label" fill="var(--flow-auction)">createAuction()</text>
+
+    <!-- A3: Auction Service → Postgres -->
+    <line x1="800" y1="105" x2="918" y2="165" stroke="var(--flow-auction)" stroke-width="2.5" marker-end="url(#arrow-orange)"/>
+    <text x="830" y="115" class="flow-label" fill="var(--flow-auction)">INSERT</text>
+
+    <!-- === FLOW B: Bid Placement (Blue) === -->
+    <!-- B1: Client → API Gateway -->
+    <line x1="140" y1="225" x2="218" y2="185" stroke="var(--flow-bid)" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
+    <text x="148" y="220" class="flow-label" fill="var(--flow-bid)">POST bid</text>
+
+    <!-- B2: API Gateway → Kafka -->
+    <line x1="360" y1="185" x2="438" y2="220" stroke="var(--flow-bid)" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
+    <text x="370" y="212" class="flow-label" fill="var(--flow-bid)">enqueue</text>
+
+    <!-- B3: Kafka → Bid Service -->
+    <line x1="580" y1="230" x2="648" y2="230" stroke="var(--flow-bid)" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
+    <text x="590" y="222" class="flow-label" fill="var(--flow-bid)">consume</text>
+
+    <!-- B4: Bid Service → Postgres (OCC) -->
+    <line x1="800" y1="230" x2="918" y2="200" stroke="var(--flow-bid)" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
+    <text x="830" y="237" class="flow-label" fill="var(--flow-bid)">OCC update</text>
+
+    <!-- === FLOW C: Pub/Sub coordination (Purple) === -->
+    <!-- C1: Bid Service → Redis Pub/Sub -->
+    <line x1="725" y1="260" x2="725" y2="398" stroke="var(--flow-pubsub)" stroke-width="2.5" marker-end="url(#arrow-purple)"/>
+    <text x="733" y="340" class="flow-label" fill="var(--flow-pubsub)">PUBLISH</text>
+    <text x="733" y="352" class="flow-label" fill="var(--flow-pubsub)">(after DB commit)</text>
+
+    <!-- C2: Redis → SSE Server A -->
+    <line x1="650" y1="420" x2="562" y2="415" stroke="var(--flow-pubsub)" stroke-width="2.5" marker-end="url(#arrow-purple)"/>
+
+    <!-- C3: Redis → SSE Server B -->
+    <line x1="650" y1="435" x2="562" y2="530" stroke="var(--flow-pubsub)" stroke-width="2.5" marker-end="url(#arrow-purple)"/>
+
+    <!-- C4: Redis → SSE Server N -->
+    <line x1="650" y1="450" x2="562" y2="650" stroke="var(--flow-pubsub)" stroke-width="2.5" marker-end="url(#arrow-purple)"/>
+
+    <text x="580" y="470" class="flow-label" fill="var(--flow-pubsub)">subscribe</text>
+
+    <!-- === FLOW D: SSE to Watchers (Green) === -->
+    <!-- D1: SSE Server A → Watchers -->
+    <line x1="420" y1="410" x2="142" y2="410" stroke="var(--flow-sse)" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+    <text x="200" y="404" class="flow-label" fill="var(--flow-sse)">SSE push (max bid)</text>
+
+    <!-- D2: SSE Server B → Watchers -->
+    <line x1="420" y1="530" x2="142" y2="530" stroke="var(--flow-sse)" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+    <text x="230" y="524" class="flow-label" fill="var(--flow-sse)">SSE push</text>
+
+    <!-- D3: SSE Server N → Watchers -->
+    <line x1="420" y1="650" x2="142" y2="650" stroke="var(--flow-sse)" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+    <text x="230" y="644" class="flow-label" fill="var(--flow-sse)">SSE push</text>
+
+    <!-- === FLOW E: Read path (dashed gray) === -->
+    <!-- E1: Client → API Gateway (GET) -->
+    <line x1="140" y1="240" x2="218" y2="195" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow-gray)"/>
+    <text x="100" y="248" class="flow-label" fill="var(--text-muted)">GET</text>
+
+    <!-- E2: API Gateway → Auction Service (read) -->
+    <line x1="360" y1="168" x2="648" y2="115" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow-gray)"/>
+
+    <!-- E3: Auction Service → Postgres (read) -->
+    <line x1="800" y1="95" x2="918" y2="150" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow-gray)"/>
+
+  </svg>
+
+  <!-- OCC Detail Box -->
+  <div style="position:absolute; left:900px; top:310px; width:230px; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:10px; font-size:11px; z-index:2; line-height:1.5;">
+    <div style="font-weight:700; margin-bottom:4px; color:var(--accent-blue);">OCC on Auction Row</div>
+    <code style="font-size:10px; display:block; white-space:pre; color:var(--text-muted);">UPDATE auctions
+SET max_bid_price = :new
+WHERE id = :auc_id
+  AND max_bid_price = :old;
+-- 0 rows → retry
+-- 1 row → insert bid</code>
+  </div>
+
+  <!-- Write order rule -->
+  <div style="position:absolute; left:900px; top:460px; width:230px; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:10px; font-size:11px; z-index:2; line-height:1.5;">
+    <div style="font-weight:700; margin-bottom:4px; color:var(--accent-purple);">Write Order Rule</div>
+    <span style="color:var(--text-muted);">① DB commit (unrecoverable)<br>② Redis PUBLISH (rebuildable)<br><br>If ② fails → temporary stale display, not data loss. Self-healing on next bid.</span>
+  </div>
+
+  <!-- Scale summary -->
+  <div style="position:absolute; left:20px; top:730px; width:1110px; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:12px 16px; font-size:11px; z-index:2; display:flex; gap:32px;">
+    <div><span style="font-weight:700;">Kafka:</span> <span style="color:var(--text-muted);">15K msgs/sec peak · few dozen partitions · auctionId key</span></div>
+    <div><span style="font-weight:700;">Services:</span> <span style="color:var(--text-muted);">stateless · auto-scaled</span></div>
+    <div><span style="font-weight:700;">Postgres:</span> <span style="color:var(--text-muted);">sharded by auctionId · no scatter-gather · 25TB/yr</span></div>
+    <div><span style="font-weight:700;">SSE:</span> <span style="color:var(--text-muted);">~100K conn/server · LB-distributed</span></div>
+    <div><span style="font-weight:700;">Redis:</span> <span style="color:var(--text-muted);">15K pub/sec total · channel per auction</span></div>
+  </div>
+
+</div>
+
+</body>
+</html>
