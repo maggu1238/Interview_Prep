@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confluence Top-K — Final HLD (V4)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0d1117; color: #c9d1d9; font-family: 'Segoe UI', system-ui, sans-serif; padding: 16px; overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<svg width="1820" height="1180" viewBox="0 0 1820 1180" xmlns="http://www.w3.org/2000/svg" font-family="'Segoe UI', system-ui, sans-serif">
+  <defs>
+    <marker id="aG" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#4CAF50"/></marker>
+    <marker id="aB" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#42a5f5"/></marker>
+    <marker id="aP" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#ab47bc"/></marker>
+    <marker id="aGray" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#666"/></marker>
+    <marker id="aO" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#FF9800"/></marker>
+  </defs>
+
+  <!-- ===== TITLE ===== -->
+  <text x="910" y="28" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">Confluence Top-K Pages — Final Architecture (V4 Real-Time)</text>
+  <text x="910" y="48" text-anchor="middle" font-size="10" fill="#555">5M pages · 2M DAU · 350/sec avg, 1.5K peak · &lt;5ms p99 · seconds-level freshness · ~3.3 GB Redis · No Kafka</text>
+
+  <!-- ===== LEGEND ===== -->
+  <rect x="510" y="60" width="800" height="24" rx="4" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <line x1="530" y1="72" x2="560" y2="72" stroke="#4CAF50" stroke-width="2"/><text x="566" y="76" font-size="9" fill="#8b949e">Write path</text>
+  <line x1="640" y1="72" x2="670" y2="72" stroke="#42a5f5" stroke-width="2"/><text x="676" y="76" font-size="9" fill="#8b949e">Read path</text>
+  <line x1="745" y1="72" x2="775" y2="72" stroke="#ab47bc" stroke-width="2"/><text x="781" y="76" font-size="9" fill="#8b949e">Background</text>
+  <line x1="870" y1="72" x2="900" y2="72" stroke="#FF9800" stroke-width="2" stroke-dasharray="5,3"/><text x="906" y="76" font-size="9" fill="#8b949e">Fallback (degraded)</text>
+  <!-- shape legend -->
+  <rect x="1020" y="64" width="14" height="12" rx="2" fill="none" stroke="#8b949e" stroke-width="1"/><text x="1040" y="76" font-size="9" fill="#8b949e">Service</text>
+  <ellipse cx="1110" cy="69" rx="8" ry="4" fill="none" stroke="#8b949e" stroke-width="1"/><text x="1124" y="76" font-size="9" fill="#8b949e">Database</text>
+  <polygon points="1198,64 1210,70 1198,76 1186,70" fill="none" stroke="#8b949e" stroke-width="1"/><text x="1216" y="76" font-size="9" fill="#8b949e">Cache/Bloom</text>
+  <rect x="1292" y="64" width="14" height="12" rx="2" fill="none" stroke="#8b949e" stroke-width="1" stroke-dasharray="3,2"/><text x="1312" y="76" font-size="9" fill="#8b949e">Background job</text>
+
+  <!-- ================================================================ -->
+  <!-- COL 1: CLIENTS (x: 30–210)                                      -->
+  <!-- ================================================================ -->
+
+  <!-- User icon: monitor shape -->
+  <rect x="60" y="180" width="130" height="80" rx="6" fill="#131d2b" stroke="#2196F3" stroke-width="2"/>
+  <rect x="110" y="260" width="30" height="12" rx="2" fill="#2196F3" opacity="0.4"/>
+  <rect x="100" y="272" width="50" height="4" rx="2" fill="#2196F3" opacity="0.3"/>
+  <text x="125" y="210" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Confluence</text>
+  <text x="125" y="225" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Web App</text>
+  <text x="125" y="245" text-anchor="middle" font-size="8" fill="#8b949e">every page load</text>
+
+  <!-- Labels beside client -->
+  <text x="60" y="310" font-size="8" fill="#4CAF50">W1: POST /pages/{id}/views</text>
+  <text x="60" y="322" font-size="7" fill="#6a737d">fire-and-forget, 202</text>
+  <text x="60" y="340" font-size="8" fill="#42a5f5">R1: GET /top-pages?window=7d</text>
+  <text x="60" y="352" font-size="7" fill="#6a737d">&amp;k=10&amp;exclude_viewed=true</text>
+  <text x="60" y="372" font-size="8" fill="#f0883e">~350/sec avg · ~1.5K peak</text>
+
+  <!-- Arrow: Client → LB -->
+  <line x1="190" y1="220" x2="268" y2="220" stroke="#666" stroke-width="1.5" marker-end="url(#aGray)"/>
+
+  <!-- ================================================================ -->
+  <!-- COL 2: LOAD BALANCER + API GATEWAY (x: 280–430)                  -->
+  <!-- ================================================================ -->
+
+  <!-- LB: triangle/trapezoid shape -->
+  <polygon points="355,160 430,195 430,245 355,280 280,245 280,195" fill="#1f1a10" stroke="#FF9800" stroke-width="2"/>
+  <text x="355" y="210" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">API Gateway</text>
+  <text x="355" y="225" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">+ Load Balancer</text>
+  <text x="355" y="245" text-anchor="middle" font-size="8" fill="#8b949e">Auth · Rate limit</text>
+
+  <!-- Arrow: LB → Write Service -->
+  <line x1="430" y1="195" x2="498" y2="195" stroke="#4CAF50" stroke-width="1.5" marker-end="url(#aG)"/>
+  <text x="445" y="188" font-size="7" fill="#4CAF50" font-style="italic">write</text>
+
+  <!-- Arrow: LB → Read Service -->
+  <line x1="430" y1="245" x2="498" y2="400" stroke="#42a5f5" stroke-width="1.5" marker-end="url(#aB)"/>
+  <text x="445" y="310" font-size="7" fill="#42a5f5" font-style="italic">read</text>
+
+  <!-- ================================================================ -->
+  <!-- COL 3: APPLICATION SERVICES (x: 500–780)                         -->
+  <!-- ================================================================ -->
+
+  <!-- WRITE SERVICE: standard rectangle -->
+  <rect x="500" y="120" width="270" height="210" rx="6" fill="#131f13" stroke="#4CAF50" stroke-width="2"/>
+  <!-- server icon lines -->
+  <line x1="510" y1="135" x2="530" y2="135" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <line x1="510" y1="140" x2="530" y2="140" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <line x1="510" y1="145" x2="530" y2="145" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <text x="540" y="145" font-size="12" font-weight="700" fill="#fff">View Ingestion Service</text>
+
+  <text x="515" y="172" font-size="9" font-weight="600" fill="#8b949e">DB Writes (source of truth):</text>
+  <text x="515" y="187" font-size="9" fill="#c9d1d9">W2: INSERT → page_view_events</text>
+  <text x="515" y="200" font-size="9" fill="#c9d1d9">W3: UPSERT → user_page_views</text>
+
+  <line x1="515" y1="210" x2="755" y2="210" stroke="#2d3a2d" stroke-width="0.5"/>
+
+  <text x="515" y="225" font-size="9" font-weight="600" fill="#8b949e">Redis Writes (live state):</text>
+  <text x="515" y="240" font-size="9" fill="#c9d1d9">W4: BF.ADD → Bloom filter</text>
+  <text x="515" y="253" font-size="9" fill="#c9d1d9">W5: INCRBY → hourly bucket counters</text>
+  <text x="515" y="266" font-size="9" fill="#c9d1d9">W6: ZINCRBY → topk_live sorted set</text>
+  <text x="535" y="279" font-size="8" fill="#6a737d">(only if count > local threshold — skips ~99%)</text>
+
+  <text x="515" y="310" font-size="8" fill="#81c784">~6–8 Redis ops pipelined ≈ 1ms</text>
+  <text x="515" y="322" font-size="8" fill="#81c784">1.5K peak → 5% of Redis capacity</text>
+
+  <!-- READ SERVICE: standard rectangle -->
+  <rect x="500" y="355" width="270" height="210" rx="6" fill="#0f1525" stroke="#1976D2" stroke-width="2"/>
+  <line x1="510" y1="370" x2="530" y2="370" stroke="#1976D2" stroke-width="1.5" opacity="0.5"/>
+  <line x1="510" y1="375" x2="530" y2="375" stroke="#1976D2" stroke-width="1.5" opacity="0.5"/>
+  <line x1="510" y1="380" x2="530" y2="380" stroke="#1976D2" stroke-width="1.5" opacity="0.5"/>
+  <text x="540" y="380" font-size="12" font-weight="700" fill="#fff">Top-K Query Service</text>
+
+  <text x="515" y="405" font-size="9" font-weight="600" fill="#8b949e">Step 1 — Live rankings:</text>
+  <text x="515" y="420" font-size="9" fill="#c9d1d9">R2: ZREVRANGE topk_live:7d 0 49</text>
+  <text x="535" y="432" font-size="8" fill="#6a737d">Top-50 sorted desc (~0.3ms)</text>
+
+  <text x="515" y="450" font-size="9" font-weight="600" fill="#8b949e">Step 2 — Bloom exclusion:</text>
+  <text x="515" y="465" font-size="9" fill="#c9d1d9">R3: Pipeline 50× BF.EXISTS</text>
+  <text x="535" y="477" font-size="8" fill="#6a737d">all-time: 50 ops · 30d: 50×4 weekly = 200 ops</text>
+
+  <text x="515" y="495" font-size="9" font-weight="600" fill="#8b949e">Step 3 — In-memory filter:</text>
+  <text x="515" y="510" font-size="9" fill="#c9d1d9">R4: First 10 non-excluded → return</text>
+
+  <text x="515" y="535" font-size="8" fill="#81c784">Total: ~2–3ms · Zero DB on hot path</text>
+  <text x="515" y="547" font-size="8" fill="#81c784">Freshness: seconds (not cron interval)</text>
+  <text x="515" y="559" font-size="8" fill="#f0883e">Fallback: DB query if Top-50 exhausted (&lt;0.1%)</text>
+
+  <!-- ================================================================ -->
+  <!-- COL 4: REDIS — diamond/hexagon shapes for cache                  -->
+  <!-- ================================================================ -->
+
+  <!-- Arrows: Write Service → Redis -->
+  <line x1="770" y1="250" x2="848" y2="250" stroke="#4CAF50" stroke-width="1.5" marker-end="url(#aG)"/>
+  <text x="785" y="243" font-size="7" fill="#4CAF50" font-style="italic">W4,W5,W6</text>
+
+  <!-- Arrows: Read Service → Redis -->
+  <line x1="770" y1="440" x2="848" y2="340" stroke="#42a5f5" stroke-width="1.5" marker-end="url(#aB)"/>
+  <text x="790" y="400" font-size="7" fill="#42a5f5" font-style="italic">R2,R3</text>
+
+  <!-- REDIS SORTED SETS — diamond shape -->
+  <polygon points="960,105 1090,155 960,205 830,155" fill="#1f1f10" stroke="#F9A825" stroke-width="2"/>
+  <text x="960" y="145" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">Redis Sorted Set</text>
+  <text x="960" y="160" text-anchor="middle" font-size="9" fill="#FFD54F">topk_live:{window}</text>
+  <text x="960" y="175" text-anchor="middle" font-size="8" fill="#8b949e">Top-50 per window</text>
+
+  <!-- detail box for sorted set -->
+  <rect x="1100" y="105" width="200" height="70" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <text x="1110" y="122" font-size="8" fill="#FFD54F" font-weight="600">Sorted Set Details:</text>
+  <text x="1110" y="135" font-size="8" fill="#8b949e">ZINCRBY O(log 50) on write</text>
+  <text x="1110" y="148" font-size="8" fill="#8b949e">ZREMRANGEBYRANK to evict lowest</text>
+  <text x="1110" y="161" font-size="8" fill="#8b949e">ZREVRANGE for Top-50 read (~0.3ms)</text>
+  <line x1="1090" y1="145" x2="1100" y2="145" stroke="#30363d" stroke-width="0.5"/>
+
+  <!-- REDIS BUCKET COUNTERS — diamond shape -->
+  <polygon points="960,230 1090,280 960,330 830,280" fill="#1f1f10" stroke="#F9A825" stroke-width="2"/>
+  <text x="960" y="268" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">Redis Counters</text>
+  <text x="960" y="283" text-anchor="middle" font-size="9" fill="#FFD54F">Hourly Buckets</text>
+  <text x="960" y="298" text-anchor="middle" font-size="8" fill="#8b949e">~1.5 GB</text>
+
+  <!-- detail box for counters -->
+  <rect x="1100" y="225" width="230" height="90" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <text x="1110" y="242" font-size="8" fill="#FFD54F" font-weight="600">Bucketed Counter Details:</text>
+  <text x="1110" y="255" font-size="8" fill="#8b949e">pagecount:7d:h{hour}:{pageId}</text>
+  <text x="1110" y="268" font-size="8" fill="#8b949e">168 hourly buckets for 7-day window</text>
+  <text x="1110" y="281" font-size="8" fill="#8b949e">pagecount:30d:h{hour}:{pageId}</text>
+  <text x="1110" y="294" font-size="8" fill="#8b949e">720 hourly buckets for 30-day window</text>
+  <text x="1110" y="307" font-size="8" fill="#8b949e">pagecount:alltime:{pageId} (5M × 16B ≈ 80MB)</text>
+  <line x1="1090" y1="270" x2="1100" y2="270" stroke="#30363d" stroke-width="0.5"/>
+
+  <!-- REDIS BLOOM FILTERS — diamond shape -->
+  <polygon points="960,355 1090,405 960,455 830,405" fill="#1f1018" stroke="#d81b60" stroke-width="2"/>
+  <text x="960" y="390" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">Redis Bloom</text>
+  <text x="960" y="405" text-anchor="middle" font-size="9" fill="#f48fb1">Exclusion Filters</text>
+  <text x="960" y="420" text-anchor="middle" font-size="8" fill="#8b949e">~1.8 GB (RedisBloom)</text>
+
+  <!-- detail box for bloom -->
+  <rect x="1100" y="350" width="250" height="110" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <text x="1110" y="367" font-size="8" fill="#f48fb1" font-weight="600">Bloom Filter Details:</text>
+  <text x="1110" y="382" font-size="8" fill="#c9d1d9">All-time: user_bf:{userId}</text>
+  <text x="1110" y="395" font-size="8" fill="#8b949e">500 items · 1% FPR · 600 B/user · 2M = 1.2 GB</text>
+  <text x="1110" y="412" font-size="8" fill="#c9d1d9">30d rotating: user_bf_w{week}:{userId}</text>
+  <text x="1110" y="425" font-size="8" fill="#8b949e">4 weekly Blooms · union for 30d · ~4% eff. FPR</text>
+  <text x="1110" y="438" font-size="8" fill="#8b949e">2M × 4 × 75 B ≈ 600 MB</text>
+  <text x="1110" y="455" font-size="8" fill="#81c784">FP cost: user sees rank 11 instead of 10 (invisible)</text>
+  <line x1="1090" y1="400" x2="1100" y2="400" stroke="#30363d" stroke-width="0.5"/>
+
+  <!-- Redis total box -->
+  <rect x="860" y="470" width="200" height="26" rx="6" fill="#1a2210" stroke="#81c784" stroke-width="1.5"/>
+  <text x="960" y="488" text-anchor="middle" font-size="10" font-weight="700" fill="#81c784">Total Redis: ~3.3 GB</text>
+  <text x="1070" y="488" font-size="8" fill="#6a737d">fits single node</text>
+
+  <!-- ================================================================ -->
+  <!-- COL 5: POSTGRES — cylinder shapes for databases                  -->
+  <!-- ================================================================ -->
+
+  <!-- Arrows: Write Service → Postgres (goes around bottom) -->
+  <line x1="635" y1="330" x2="635" y2="615" stroke="#4CAF50" stroke-width="1.5"/>
+  <line x1="635" y1="615" x2="1398" y2="615" stroke="#4CAF50" stroke-width="1.5" marker-end="url(#aG)"/>
+  <text x="980" y="608" font-size="8" fill="#4CAF50" font-style="italic">W2: INSERT events · W3: UPSERT user views</text>
+
+  <!-- Fallback: Read Service → Postgres (dashed, goes around bottom) -->
+  <line x1="600" y1="565" x2="600" y2="650" stroke="#FF9800" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <line x1="600" y1="650" x2="1398" y2="650" stroke="#FF9800" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#aO)"/>
+  <text x="980" y="645" font-size="8" fill="#FF9800" font-style="italic">Fallback: Top-50 exhausted or Redis down (&lt;0.1%)</text>
+
+  <!-- DB 1: page_view_events — CYLINDER -->
+  <g transform="translate(1400, 530)">
+    <!-- cylinder body -->
+    <rect x="0" y="15" width="180" height="85" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <!-- top ellipse -->
+    <ellipse cx="90" cy="15" rx="90" ry="15" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <!-- bottom ellipse (visible arc) -->
+    <path d="M 0,100 A 90,15 0 0,0 180,100" fill="none" stroke="#8E24AA" stroke-width="2"/>
+
+    <text x="90" y="40" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">page_view_events</text>
+    <text x="90" y="55" text-anchor="middle" font-size="8" fill="#ce93d8">APPEND-ONLY LOG</text>
+    <text x="15" y="72" font-size="8" fill="#8b949e">~30M rows/day · ~900M/month</text>
+    <text x="15" y="85" font-size="8" fill="#81c784">Partitioned by month · 90-day TTL</text>
+    <text x="15" y="98" font-size="8" fill="#6a737d">Idx: (page_id, viewed_at)</text>
+  </g>
+
+  <!-- DB 2: user_page_views — CYLINDER -->
+  <g transform="translate(1400, 670)">
+    <rect x="0" y="15" width="180" height="85" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <ellipse cx="90" cy="15" rx="90" ry="15" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <path d="M 0,100 A 90,15 0 0,0 180,100" fill="none" stroke="#8E24AA" stroke-width="2"/>
+
+    <text x="90" y="40" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">user_page_views</text>
+    <text x="90" y="55" text-anchor="middle" font-size="8" fill="#ce93d8">PER-USER SOT</text>
+    <text x="15" y="72" font-size="8" fill="#8b949e">~1B rows · PK: (user_id, page_id)</text>
+    <text x="15" y="85" font-size="8" fill="#8b949e">first_viewed_at, last_viewed_at, count</text>
+    <text x="15" y="98" font-size="8" fill="#f0883e">Hit only on Bloom rebuild (cache miss)</text>
+  </g>
+
+  <!-- DB 3: page_view_counts — CYLINDER -->
+  <g transform="translate(1400, 810)">
+    <rect x="0" y="15" width="180" height="85" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <ellipse cx="90" cy="15" rx="90" ry="15" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <path d="M 0,100 A 90,15 0 0,0 180,100" fill="none" stroke="#8E24AA" stroke-width="2"/>
+
+    <text x="90" y="40" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">page_view_counts</text>
+    <text x="90" y="55" text-anchor="middle" font-size="8" fill="#ce93d8">RECONCILIATION</text>
+    <text x="15" y="72" font-size="8" fill="#8b949e">15M rows (5M × 3 windows)</text>
+    <text x="15" y="85" font-size="8" fill="#8b949e">Idx: (window_type, view_count DESC)</text>
+    <text x="15" y="98" font-size="8" fill="#f0883e">Not on hot path — drift check only</text>
+  </g>
+
+  <!-- Postgres label -->
+  <text x="1490" y="520" text-anchor="middle" font-size="9" font-weight="700" fill="#555" letter-spacing="1.5">POSTGRES (SOURCE OF TRUTH)</text>
+
+  <!-- ================================================================ -->
+  <!-- BACKGROUND WORKERS — dashed border rectangles                    -->
+  <!-- ================================================================ -->
+
+  <!-- Hourly Cron -->
+  <rect x="830" y="530" width="250" height="100" rx="6" fill="#150f20" stroke="#ab47bc" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <!-- gear icon -->
+  <circle cx="850" cy="548" r="8" fill="none" stroke="#ab47bc" stroke-width="1.5"/>
+  <circle cx="850" cy="548" r="3" fill="#ab47bc"/>
+  <text x="865" y="552" font-size="10" font-weight="700" fill="#fff">Hourly Cron</text>
+  <text x="965" y="552" font-size="9" fill="#8b949e">Window Expiry</text>
+
+  <text x="845" y="575" font-size="8" fill="#c9d1d9">B1: Drop hourly bucket aged out of 7d (168h ago)</text>
+  <text x="845" y="588" font-size="8" fill="#c9d1d9">B2: DECRBY expired counts from sorted set</text>
+  <text x="845" y="601" font-size="8" fill="#c9d1d9">B3: Repeat for 30d window (720h ago)</text>
+  <text x="845" y="618" font-size="8" fill="#81c784">Lightweight: touches 1 hour of keys per run</text>
+
+  <!-- Arrow: Hourly Cron → Redis -->
+  <line x1="955" y1="530" x2="955" y2="498" stroke="#ab47bc" stroke-width="1.2" marker-end="url(#aP)"/>
+
+  <!-- Weekly Cron -->
+  <rect x="830" y="645" width="250" height="100" rx="6" fill="#150f20" stroke="#ab47bc" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <circle cx="850" cy="663" r="8" fill="none" stroke="#ab47bc" stroke-width="1.5"/>
+  <circle cx="850" cy="663" r="3" fill="#ab47bc"/>
+  <text x="865" y="667" font-size="10" font-weight="700" fill="#fff">Weekly Cron</text>
+  <text x="960" y="667" font-size="9" fill="#8b949e">Reconcile + Cleanup</text>
+
+  <text x="845" y="690" font-size="8" fill="#c9d1d9">B4: Drop rotating Blooms older than 5 weeks</text>
+  <text x="845" y="703" font-size="8" fill="#c9d1d9">B5: Recompute page_view_counts from DB</text>
+  <text x="845" y="716" font-size="8" fill="#c9d1d9">B6: Compare Redis counters vs DB aggregates</text>
+  <text x="845" y="729" font-size="8" fill="#6a737d">If drift &gt;1% → reset Redis from DB</text>
+  <text x="845" y="742" font-size="8" fill="#81c784">Safety net: Redis = live, DB = truth</text>
+
+  <!-- Arrow: Weekly Cron → Redis (Bloom cleanup) -->
+  <line x1="920" y1="645" x2="920" y2="498" stroke="#ab47bc" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#aP)"/>
+  <!-- Arrow: Weekly Cron → Postgres -->
+  <line x1="1080" y1="700" x2="1398" y2="870" stroke="#ab47bc" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#aP)"/>
+  <text x="1200" y="778" font-size="7" fill="#ab47bc" font-style="italic">reconcile + rebuild</text>
+
+  <!-- REMOVED cron -->
+  <rect x="830" y="760" width="250" height="30" rx="4" fill="#1a1012" stroke="#ef5350" stroke-width="1" stroke-dasharray="4,3" opacity="0.4"/>
+  <text x="845" y="780" font-size="9" fill="#ef5350" text-decoration="line-through" opacity="0.5">Heavy Aggregation Cron (V1–V3)</text>
+
+  <!-- ================================================================ -->
+  <!-- BOTTOM PANEL: OPTIMIZATIONS + EVOLUTION                          -->
+  <!-- ================================================================ -->
+  <rect x="30" y="830" width="1340" height="340" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+
+  <!-- Tool Selection Ladder -->
+  <text x="50" y="858" font-size="12" font-weight="700" fill="#42a5f5">Why No Kafka? — Tool-Selection Ladder</text>
+
+  <rect x="50" y="868" width="500" height="24" rx="4" fill="#0d1117"/>
+  <text x="60" y="884" font-size="9" fill="#c9d1d9">1. State fits memory?</text>
+  <text x="240" y="884" font-size="9" fill="#8b949e">5M counters × 8B = 40 MB</text>
+  <text x="460" y="884" font-size="9" font-weight="700" fill="#81c784">✓ Redis</text>
+
+  <rect x="50" y="896" width="500" height="24" rx="4" fill="#0d1117"/>
+  <text x="60" y="912" font-size="9" fill="#c9d1d9">2. Write rate fits store?</text>
+  <text x="240" y="912" font-size="9" fill="#8b949e">1.5K/sec vs Redis 100K+ ops/sec → 1.5%</text>
+  <text x="460" y="912" font-size="9" font-weight="700" fill="#81c784">✓ Direct</text>
+
+  <rect x="50" y="924" width="500" height="24" rx="4" fill="#0d1117"/>
+  <text x="60" y="940" font-size="9" fill="#c9d1d9">3. Spike hurts source?</text>
+  <text x="240" y="940" font-size="9" fill="#8b949e">10× spike = 15K/sec → still 15% of Redis</text>
+  <text x="460" y="940" font-size="9" font-weight="700" fill="#81c784">✓ No buffer</text>
+
+  <text x="50" y="968" font-size="8" fill="#f0883e">Contrast: YouTube Top-K at 700K/sec flips #2 → Kafka justified there</text>
+
+  <!-- Optimizations -->
+  <text x="50" y="1000" font-size="12" font-weight="700" fill="#81c784">Seven Optimizations Applied</text>
+
+  <text x="50" y="1020" font-size="9" fill="#c9d1d9">① <tspan font-weight="600">Bloom filter for exclusion</tspan> — Redis Set 12 GB → Bloom 1.8 GB (6.4× reduction) · 1% FPR · no power-user blowup · same as Tinder dedup pattern</text>
+  <text x="50" y="1040" font-size="9" fill="#c9d1d9">② <tspan font-weight="600">Rotating Blooms for 30d window</tspan> — 1 Bloom/week × 4 weeks · union for 30d check · drop oldest weekly · ~4% effective FPR on union</text>
+  <text x="50" y="1060" font-size="9" fill="#c9d1d9">③ <tspan font-weight="600">Precompute wider, filter narrower</tspan> — Global Top-50 cached → per-user filter to Top-10 · P(user viewed top page) = 500/5M = 0.01% → Top-50 is generous headroom</text>
+  <text x="50" y="1080" font-size="9" fill="#c9d1d9">④ <tspan font-weight="600">Local threshold cache for ZADD</tspan> — 50th score cached in-process · refreshed every few seconds · skips ~99% of sorted-set writes</text>
+  <text x="50" y="1100" font-size="9" fill="#c9d1d9">⑤ <tspan font-weight="600">Hourly bucketed counters for rolling windows</tspan> — 168 buckets (7d), 720 (30d) · expire by dropping oldest bucket · same as YouTube Top-K pattern</text>
+  <text x="50" y="1120" font-size="9" fill="#c9d1d9">⑥ <tspan font-weight="600">Monthly table partitioning + 90-day retention</tspan> — page_view_events capped at ~2.7B rows max · all_time count preserved in page_view_counts</text>
+  <text x="50" y="1140" font-size="9" fill="#c9d1d9">⑦ <tspan font-weight="600">Weekly Redis↔DB reconciliation</tspan> — drift check: if counter mismatch &gt;1% → reset Redis from DB · safety net for restarts / missed events</text>
+
+  <!-- Design Evolution -->
+  <rect x="50" y="1150" width="1300" height="4" rx="2" fill="#30363d"/>
+
+  <text x="120" y="1168" font-size="9" fill="#ef5350">V1: DB per request</text>
+  <text x="310" y="1168" font-size="9" fill="#666">→</text>
+  <text x="340" y="1168" font-size="9" fill="#f0883e">V2: Cron + Redis cache</text>
+  <text x="530" y="1168" font-size="9" fill="#666">→</text>
+  <text x="560" y="1168" font-size="9" fill="#FFB74D">V3: Bloom filters (12→1.8 GB)</text>
+  <text x="790" y="1168" font-size="9" fill="#666">→</text>
+  <text x="820" y="1168" font-size="9" font-weight="700" fill="#81c784">V4: Direct INCRBY (real-time, simpler — removed cron, not added Kafka)</text>
+
+</svg>
+</body>
+</html>
