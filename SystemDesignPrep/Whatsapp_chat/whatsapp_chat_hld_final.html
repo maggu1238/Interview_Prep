@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: #0f1117;
+    color: #e0e0e0;
+    padding: 24px;
+    min-height: 100vh;
+  }
+  .page-title { text-align: center; font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .page-subtitle { text-align: center; font-size: 12px; color: #888; margin-bottom: 16px; }
+
+  .legend {
+    display: flex; justify-content: center; gap: 24px; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+  .legend-line { width: 28px; height: 3px; border-radius: 2px; }
+
+  .diagram-container {
+    max-width: 1100px; margin: 0 auto;
+    position: relative;
+  }
+
+  /* ── Bottom panels ── */
+  .bottom-panels {
+    max-width: 1100px; margin: 16px auto 0; display: flex; flex-direction: column; gap: 12px;
+  }
+  .flow-panel {
+    border-radius: 8px; padding: 14px 18px;
+  }
+  .flow-panel .fp-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+  .flow-panel .fp-steps { font-size: 11px; line-height: 1.7; color: #aaa; }
+  .flow-panel .fp-steps strong { color: #ddd; }
+  .fp-send { background: #0d1a12; border: 1px solid #1e7a3a; }
+  .fp-send .fp-title { color: #5dd88a; }
+  .fp-recon { background: #1a1810; border: 1px solid #6b4f1e; }
+  .fp-recon .fp-title { color: #f0c75e; }
+  .fp-media { background: #0f1a2e; border: 1px solid #1e4a7a; }
+  .fp-media .fp-title { color: #7ab8f5; }
+
+  .flows-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  .bottleneck-panel {
+    background: #1a1510; border: 1.5px solid #6b3f1e; border-radius: 8px; padding: 14px 18px;
+  }
+  .bottleneck-panel .bp-title { font-size: 14px; font-weight: 700; color: #f0a060; margin-bottom: 10px; text-align: center; }
+  .bottleneck-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .bn-item { background: #1a1208; border: 1px solid #4a3010; border-radius: 6px; padding: 8px 10px; }
+  .bn-item .bi-title { font-size: 10px; font-weight: 700; color: #f0c75e; margin-bottom: 2px; }
+  .bn-item .bi-detail { font-size: 9px; color: #997750; line-height: 1.4; }
+</style>
+</head>
+<body>
+
+<div class="page-title">WhatsApp / Chat System — HLD</div>
+<div class="page-subtitle">2B users · 200M concurrent · ~100K msgs/sec · ~400K DB writes/sec · guaranteed delivery · sub-500ms · 30-day retention</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-line" style="background:#5dd88a;"></div><span style="color:#5dd88a;">Send Path (write)</span></div>
+  <div class="legend-item"><div class="legend-line" style="background:#f0c75e;"></div><span style="color:#f0c75e;">Reconnect Path (read)</span></div>
+  <div class="legend-item"><div class="legend-line" style="background:#f5a0a0;"></div><span style="color:#f5a0a0;">Offline / Push Notification</span></div>
+  <div class="legend-item"><div class="legend-line" style="background:#7ab8f5;"></div><span style="color:#7ab8f5;">Media Path (presigned URL)</span></div>
+  <div class="legend-item"><div class="legend-line" style="background:#555; border:1px dashed #777;"></div><span style="color:#999;">Heartbeat (ping/pong)</span></div>
+</div>
+
+<div class="diagram-container">
+<svg viewBox="0 0 1060 820" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:auto;">
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9z" fill="#5dd88a"/></marker>
+    <marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9z" fill="#f0c75e"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9z" fill="#f5a0a0"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9z" fill="#7ab8f5"/></marker>
+    <marker id="aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9z" fill="#888"/></marker>
+  </defs>
+
+  <!-- ================================================================ -->
+  <!-- ROW 0: TWO-LAYER LABEL (y=0..36) -->
+  <!-- ================================================================ -->
+  <rect x="10" y="2" width="510" height="32" rx="6" fill="#251515" stroke="#c0392b" stroke-width="1"/>
+  <text x="265" y="22" text-anchor="middle" fill="#f5a0a0" font-size="11" font-weight="700">REAL-TIME LAYER — best-effort, ephemeral (Redis Pub/Sub + WebSocket)</text>
+
+  <rect x="540" y="2" width="510" height="32" rx="6" fill="#0f2518" stroke="#1e7a3a" stroke-width="1"/>
+  <text x="795" y="22" text-anchor="middle" fill="#5dd88a" font-size="11" font-weight="700">DURABILITY LAYER — guaranteed, persistent (Inbox + Message + ACK)</text>
+
+  <!-- ================================================================ -->
+  <!-- ROW 1: CLIENTS (y=52..102) -->
+  <!-- ================================================================ -->
+  <rect x="80" y="52" width="140" height="50" rx="20" fill="#1a1d28" stroke="#3a3f55" stroke-width="1.5"/>
+  <text x="150" y="74" text-anchor="middle" fill="#ccc" font-size="12" font-weight="600">📱 Client A</text>
+  <text x="150" y="90" text-anchor="middle" fill="#666" font-size="9">sender (phone)</text>
+
+  <rect x="380" y="52" width="140" height="50" rx="20" fill="#1a1d28" stroke="#3a3f55" stroke-width="1.5"/>
+  <text x="450" y="74" text-anchor="middle" fill="#ccc" font-size="12" font-weight="600">📱 Client B</text>
+  <text x="450" y="90" text-anchor="middle" fill="#666" font-size="9">receiver (phone)</text>
+
+  <rect x="580" y="52" width="140" height="50" rx="20" fill="#1a1d28" stroke="#3a3f55" stroke-width="1.5"/>
+  <text x="650" y="74" text-anchor="middle" fill="#ccc" font-size="12" font-weight="600">💻 Client B</text>
+  <text x="650" y="90" text-anchor="middle" fill="#666" font-size="9">receiver (laptop)</text>
+
+  <!-- ================================================================ -->
+  <!-- ROW 2: L4 LOAD BALANCER (y=130..175) -->
+  <!-- ================================================================ -->
+  <rect x="200" y="130" width="340" height="45" rx="8" fill="#1f1528" stroke="#6c3d8e" stroke-width="1.5"/>
+  <text x="370" y="150" text-anchor="middle" fill="#d4a5f0" font-size="12" font-weight="700">L4 Load Balancer</text>
+  <text x="370" y="165" text-anchor="middle" fill="#887aaa" font-size="9">TCP-level · round-robin · transparent pipe · NOT consistent hashing</text>
+  <text x="548" y="149" fill="#5dd88a" font-size="8" font-weight="700">🟢</text>
+
+  <!-- ================================================================ -->
+  <!-- ROW 3: CHAT SERVERS (y=200..280) -->
+  <!-- ================================================================ -->
+  <rect x="50" y="200" width="220" height="80" rx="8" fill="#0f1a2e" stroke="#1e4a7a" stroke-width="1.5"/>
+  <text x="160" y="220" text-anchor="middle" fill="#7ab8f5" font-size="12" font-weight="700">Chat Server 1</text>
+  <text x="160" y="237" text-anchor="middle" fill="#5580aa" font-size="9">user_A → ws_conn</text>
+  <text x="160" y="252" text-anchor="middle" fill="#5580aa" font-size="9">subscribes: user:A</text>
+  <text x="160" y="270" text-anchor="middle" fill="#555" font-size="8">heartbeat ping 10-30s</text>
+  <text x="278" y="218" fill="#5dd88a" font-size="8" font-weight="700">🟢</text>
+
+  <rect x="310" y="200" width="220" height="80" rx="8" fill="#0f1a2e" stroke="#1e4a7a" stroke-width="1.5"/>
+  <text x="420" y="220" text-anchor="middle" fill="#7ab8f5" font-size="12" font-weight="700">Chat Server 2</text>
+  <text x="420" y="237" text-anchor="middle" fill="#5580aa" font-size="9">user_B_phone → ws, user_B_laptop → ws</text>
+  <text x="420" y="252" text-anchor="middle" fill="#5580aa" font-size="9">subscribes: user:B_phone, user:B_laptop</text>
+  <text x="420" y="270" text-anchor="middle" fill="#555" font-size="8">ref-count per-chat channels</text>
+
+  <rect x="570" y="200" width="220" height="80" rx="8" fill="#0f1a2e" stroke="#1e4a7a" stroke-width="1.5"/>
+  <text x="680" y="220" text-anchor="middle" fill="#7ab8f5" font-size="12" font-weight="700">Chat Server N</text>
+  <text x="680" y="237" text-anchor="middle" fill="#5580aa" font-size="9">~1M connections each</text>
+  <text x="680" y="252" text-anchor="middle" fill="#5580aa" font-size="9">~200 servers (2K at 10×)</text>
+  <text x="680" y="270" text-anchor="middle" fill="#555" font-size="8">any server serves any user</text>
+
+  <!-- ================================================================ -->
+  <!-- ROW 4: REDIS PUB/SUB + PRESENCE (y=310..395) -->
+  <!-- ================================================================ -->
+  <rect x="50" y="310" width="480" height="85" rx="8" fill="#251515" stroke="#c0392b" stroke-width="1.5"/>
+  <text x="290" y="330" text-anchor="middle" fill="#f5a0a0" font-size="12" font-weight="700">Redis Pub/Sub Cluster (~200 nodes)</text>
+  <text x="290" y="346" text-anchor="middle" fill="#aa7777" font-size="9">consistent hash by userId · per-user channels (1:1 + small groups) · per-chat channels (≥ 25)</text>
+  <text x="290" y="360" text-anchor="middle" fill="#aa7777" font-size="9">near-zero cost (in-memory pointers) · fire-and-forget · inbox is durability backstop</text>
+  <!-- Channel tags -->
+  <rect x="70" y="370" width="65" height="17" rx="3" fill="#351520" stroke="#6a3048" stroke-width="0.5"/>
+  <text x="102" y="382" text-anchor="middle" fill="#e0a0b8" font-size="8" font-family="monospace">user:A</text>
+  <rect x="145" y="370" width="85" height="17" rx="3" fill="#351520" stroke="#6a3048" stroke-width="0.5"/>
+  <text x="188" y="382" text-anchor="middle" fill="#e0a0b8" font-size="8" font-family="monospace">user:B_phone</text>
+  <rect x="240" y="370" width="90" height="17" rx="3" fill="#351520" stroke="#6a3048" stroke-width="0.5"/>
+  <text x="285" y="382" text-anchor="middle" fill="#e0a0b8" font-size="8" font-family="monospace">user:B_laptop</text>
+  <rect x="340" y="370" width="95" height="17" rx="3" fill="#351520" stroke="#6a3048" stroke-width="0.5"/>
+  <text x="388" y="382" text-anchor="middle" fill="#e0a0b8" font-size="8" font-family="monospace">chat:Company</text>
+  <rect x="445" y="370" width="25" height="17" rx="3" fill="#351520" stroke="#6a3048" stroke-width="0.5"/>
+  <text x="458" y="382" text-anchor="middle" fill="#e0a0b8" font-size="8" font-family="monospace">…</text>
+  <text x="538" y="330" fill="#f0c75e" font-size="8" font-weight="700">🟡</text>
+
+  <!-- Presence -->
+  <rect x="570" y="310" width="220" height="85" rx="8" fill="#1a1018" stroke="#8e3050" stroke-width="1.5"/>
+  <text x="680" y="330" text-anchor="middle" fill="#f0a0b0" font-size="12" font-weight="700">Presence (Redis Hash)</text>
+  <text x="680" y="348" text-anchor="middle" fill="#886070" font-size="9">presence:{userId} → status, lastSeen</text>
+  <text x="680" y="363" text-anchor="middle" fill="#886070" font-size="9">Hybrid: pull on chat open</text>
+  <text x="680" y="378" text-anchor="middle" fill="#886070" font-size="9">push while chat is open (on existing WS)</text>
+  <text x="680" y="390" text-anchor="middle" fill="#555" font-size="8">~70K ops/sec · write on transitions only</text>
+
+  <!-- ================================================================ -->
+  <!-- ROW 5: CASSANDRA (y=425..530) -->
+  <!-- ================================================================ -->
+  <rect x="50" y="425" width="740" height="105" rx="8" fill="#141620" stroke="#333" stroke-width="1.5"/>
+  <text x="420" y="445" text-anchor="middle" fill="#7ab8f5" font-size="12" font-weight="700">Cassandra / DynamoDB — write-optimized · ~400K writes/sec · native TTL</text>
+  <text x="798" y="443" fill="#f0c75e" font-size="8" font-weight="700">🟡</text>
+
+  <!-- Message table -->
+  <rect x="65" y="458" width="210" height="62" rx="6" fill="#111830" stroke="#2a4a7a" stroke-width="1"/>
+  <text x="170" y="474" text-anchor="middle" fill="#7ab8f5" font-size="11" font-weight="700">Message Table</text>
+  <text x="170" y="488" text-anchor="middle" fill="#5580aa" font-size="9">PK: chatId · Sort: messageId</text>
+  <text x="170" y="501" text-anchor="middle" fill="#556688" font-size="8">1 write/msg · "last 50 in chat" scan</text>
+  <text x="170" y="513" text-anchor="middle" fill="#556688" font-size="8">time-sortable ID (ULID) · TTL 30d</text>
+
+  <!-- Inbox table -->
+  <rect x="290" y="458" width="210" height="62" rx="6" fill="#0d1a12" stroke="#1e7a3a" stroke-width="1"/>
+  <text x="395" y="474" text-anchor="middle" fill="#5dd88a" font-size="11" font-weight="700">Inbox Table ⚠</text>
+  <text x="395" y="488" text-anchor="middle" fill="#2a8a4a" font-size="9">PK: recipientClientId · Sort: msgId</text>
+  <text x="395" y="501" text-anchor="middle" fill="#447755" font-size="8">1 write/recipient · deleted on ACK</text>
+  <text x="395" y="513" text-anchor="middle" fill="#447755" font-size="8">⚠ tombstone pressure at 10× · TTL 30d</text>
+
+  <!-- Supporting tables -->
+  <rect x="515" y="458" width="260" height="62" rx="6" fill="#1a1810" stroke="#5a5020" stroke-width="1"/>
+  <text x="645" y="474" text-anchor="middle" fill="#f0c75e" font-size="11" font-weight="700">Supporting Tables</text>
+  <text x="645" y="488" text-anchor="middle" fill="#9a7a2a" font-size="9">ChatParticipant (PK: chatId) — fan-out lookup</text>
+  <text x="645" y="501" text-anchor="middle" fill="#9a7a2a" font-size="9">UserChat (PK: userId) — denorm reverse</text>
+  <text x="645" y="513" text-anchor="middle" fill="#9a7a2a" font-size="9">User · Client (devices, push tokens)</text>
+
+  <!-- ================================================================ -->
+  <!-- ROW 6: BLOB STORAGE + PUSH NOTIFICATION (y=560..635) -->
+  <!-- ================================================================ -->
+  <rect x="50" y="560" width="340" height="65" rx="8" fill="#1a1810" stroke="#6b4f1e" stroke-width="1.5"/>
+  <text x="220" y="580" text-anchor="middle" fill="#f0c75e" font-size="12" font-weight="700">Blob Storage (S3) + CDN</text>
+  <text x="220" y="596" text-anchor="middle" fill="#887750" font-size="9">Media uploads/downloads DIRECT (not through Chat Server)</text>
+  <text x="220" y="610" text-anchor="middle" fill="#887750" font-size="9">Presigned URLs · CDN caches group media</text>
+  <text x="398" y="578" fill="#5dd88a" font-size="8" font-weight="700">🟢</text>
+
+  <rect x="430" y="560" width="360" height="65" rx="8" fill="#1a1018" stroke="#8e3050" stroke-width="1.5"/>
+  <text x="610" y="580" text-anchor="middle" fill="#f0a0b0" font-size="12" font-weight="700">🔔 Push Notification (APNS / FCM)</text>
+  <text x="610" y="596" text-anchor="middle" fill="#886070" font-size="9">Recipient offline → push "New message" alert</text>
+  <text x="610" y="610" text-anchor="middle" fill="#886070" font-size="9">Actual content via inbox on reconnect · batch + rate-limit</text>
+  <text x="798" y="578" fill="#5dd88a" font-size="8" font-weight="700">🟢</text>
+
+  <!-- ================================================================ -->
+  <!-- ROW 7: RESILIENCE (y=650..730) -->
+  <!-- ================================================================ -->
+  <rect x="50" y="650" width="740" height="75" rx="8" fill="#14161f" stroke="#333" stroke-width="1"/>
+  <text x="420" y="670" text-anchor="middle" fill="#aaa" font-size="12" font-weight="700">Connection Resilience &amp; Failure Handling</text>
+
+  <text x="145" y="690" text-anchor="middle" fill="#ddd" font-size="10" font-weight="700">Heartbeat</text>
+  <text x="145" y="703" text-anchor="middle" fill="#777" font-size="8.5">App-level ping/pong 10-30s</text>
+  <text x="145" y="715" text-anchor="middle" fill="#777" font-size="8.5">3 missed → dead (~30-90s)</text>
+
+  <line x1="280" y1="682" x2="280" y2="722" stroke="#333" stroke-width="1"/>
+
+  <text x="420" y="690" text-anchor="middle" fill="#ddd" font-size="10" font-weight="700">Dead Window Safety</text>
+  <text x="420" y="703" text-anchor="middle" fill="#777" font-size="8.5">Push to dead socket → no ACK</text>
+  <text x="420" y="715" text-anchor="middle" fill="#777" font-size="8.5">Inbox entry stays → caught on reconnect</text>
+
+  <line x1="560" y1="682" x2="560" y2="722" stroke="#333" stroke-width="1"/>
+
+  <text x="680" y="690" text-anchor="middle" fill="#ddd" font-size="10" font-weight="700">Thundering Herd</text>
+  <text x="680" y="703" text-anchor="middle" fill="#777" font-size="8.5">Client jitter: random(0, 30s)</text>
+  <text x="680" y="715" text-anchor="middle" fill="#777" font-size="8.5">1M/2s → 33K/sec · exp backoff</text>
+
+  <!-- ================================================================ -->
+  <!-- FLOW ARROWS — carefully routed to avoid box overlaps -->
+  <!-- ================================================================ -->
+
+  <!-- ── GREEN: SEND PATH ── -->
+  <!-- ❶ Client A → L4 LB (straight down) -->
+  <line x1="150" y1="102" x2="150" y2="117" stroke="#5dd88a" stroke-width="2"/>
+  <line x1="150" y1="117" x2="300" y2="117" stroke="#5dd88a" stroke-width="2"/>
+  <line x1="300" y1="117" x2="300" y2="130" stroke="#5dd88a" stroke-width="2" marker-end="url(#ag)"/>
+  <circle cx="150" cy="110" r="8" fill="#0f2518" stroke="#5dd88a" stroke-width="1"/>
+  <text x="150" y="113" text-anchor="middle" fill="#5dd88a" font-size="7" font-weight="700">1</text>
+
+  <!-- ❷ L4 LB → Chat Server 1 (down-left) -->
+  <line x1="300" y1="175" x2="300" y2="188" stroke="#5dd88a" stroke-width="2"/>
+  <line x1="300" y1="188" x2="160" y2="188" stroke="#5dd88a" stroke-width="2"/>
+  <line x1="160" y1="188" x2="160" y2="200" stroke="#5dd88a" stroke-width="2" marker-end="url(#ag)"/>
+  <circle cx="300" cy="183" r="8" fill="#0f2518" stroke="#5dd88a" stroke-width="1"/>
+  <text x="300" y="186" text-anchor="middle" fill="#5dd88a" font-size="7" font-weight="700">2</text>
+
+  <!-- ❸ Chat Server 1 → Cassandra (persist: down, left side) -->
+  <line x1="120" y1="280" x2="120" y2="425" stroke="#5dd88a" stroke-width="2" marker-end="url(#ag)"/>
+  <circle cx="120" cy="295" r="8" fill="#0f2518" stroke="#5dd88a" stroke-width="1"/>
+  <text x="120" y="298" text-anchor="middle" fill="#5dd88a" font-size="7" font-weight="700">3</text>
+  <text x="130" y="370" fill="#5dd88a" font-size="8" font-weight="600" transform="rotate(-90,130,370)">persist first</text>
+
+  <!-- ❹ Chat Server 1 → Redis Pub/Sub (down, center-left) -->
+  <line x1="200" y1="280" x2="200" y2="310" stroke="#5dd88a" stroke-width="2" marker-end="url(#ag)"/>
+  <circle cx="200" cy="292" r="8" fill="#0f2518" stroke="#5dd88a" stroke-width="1"/>
+  <text x="200" y="295" text-anchor="middle" fill="#5dd88a" font-size="7" font-weight="700">4</text>
+  <text x="215" y="300" fill="#5dd88a" font-size="7">publish</text>
+
+  <!-- ❺ Redis Pub/Sub → Chat Server 2 (up, right of pubsub) -->
+  <line x1="420" y1="310" x2="420" y2="280" stroke="#5dd88a" stroke-width="2" marker-end="url(#ag)"/>
+  <circle cx="420" cy="300" r="8" fill="#0f2518" stroke="#5dd88a" stroke-width="1"/>
+  <text x="420" y="303" text-anchor="middle" fill="#5dd88a" font-size="7" font-weight="700">5</text>
+  <text x="435" y="300" fill="#5dd88a" font-size="7">deliver</text>
+
+  <!-- ❻ Chat Server 2 → Client B phone (up, through LB) -->
+  <line x1="380" y1="200" x2="380" y2="188" stroke="#5dd88a" stroke-width="2"/>
+  <line x1="380" y1="188" x2="450" y2="188" stroke="#5dd88a" stroke-width="2"/>
+  <line x1="450" y1="188" x2="450" y2="102" stroke="#5dd88a" stroke-width="2" marker-end="url(#ag)"/>
+  <circle cx="380" cy="192" r="8" fill="#0f2518" stroke="#5dd88a" stroke-width="1"/>
+  <text x="380" y="195" text-anchor="middle" fill="#5dd88a" font-size="7" font-weight="700">6</text>
+  <text x="460" y="148" fill="#5dd88a" font-size="7">push via WS</text>
+
+  <!-- ❼ Client B → Chat Server 2 ACK (shown as label) -->
+  <text x="470" y="120" fill="#5dd88a" font-size="8" font-weight="600">❼ ACK ↓</text>
+
+  <!-- ❽ Chat Server 2 → Cassandra delete inbox (down right of server 2) -->
+  <line x1="460" y1="280" x2="460" y2="425" stroke="#5dd88a" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#ag)"/>
+  <circle cx="460" cy="295" r="8" fill="#0f2518" stroke="#5dd88a" stroke-width="1"/>
+  <text x="460" y="298" text-anchor="middle" fill="#5dd88a" font-size="7" font-weight="700">8</text>
+  <text x="470" y="370" fill="#5dd88a" font-size="7" transform="rotate(-90,470,370)">delete inbox</text>
+
+  <!-- ── GOLD: RECONNECT PATH ── -->
+  <!-- Ⓐ Client B laptop → L4 LB → Chat Server 2 (from right side) -->
+  <line x1="650" y1="102" x2="650" y2="117" stroke="#f0c75e" stroke-width="2"/>
+  <line x1="650" y1="117" x2="440" y2="117" stroke="#f0c75e" stroke-width="2"/>
+  <line x1="440" y1="117" x2="440" y2="130" stroke="#f0c75e" stroke-width="2" marker-end="url(#ay)"/>
+  <circle cx="650" cy="110" r="8" fill="#221a08" stroke="#f0c75e" stroke-width="1"/>
+  <text x="650" y="113" text-anchor="middle" fill="#f0c75e" font-size="7" font-weight="700">A</text>
+
+  <!-- Ⓑ LB → Chat Server 2 -->
+  <line x1="440" y1="175" x2="440" y2="200" stroke="#f0c75e" stroke-width="2" marker-end="url(#ay)"/>
+  <circle cx="440" cy="186" r="8" fill="#221a08" stroke="#f0c75e" stroke-width="1"/>
+  <text x="440" y="189" text-anchor="middle" fill="#f0c75e" font-size="7" font-weight="700">B</text>
+
+  <!-- Ⓒ Chat Server 2 → Redis (subscribe) -->
+  <line x1="350" y1="280" x2="350" y2="310" stroke="#f0c75e" stroke-width="2" marker-end="url(#ay)"/>
+  <circle cx="350" cy="292" r="8" fill="#221a08" stroke="#f0c75e" stroke-width="1"/>
+  <text x="350" y="295" text-anchor="middle" fill="#f0c75e" font-size="7" font-weight="700">C</text>
+  <text x="360" y="300" fill="#f0c75e" font-size="7">subscribe</text>
+
+  <!-- Ⓓ Chat Server 2 → Cassandra (query inbox, right of green arrow) -->
+  <line x1="500" y1="280" x2="500" y2="425" stroke="#f0c75e" stroke-width="2" marker-end="url(#ay)"/>
+  <circle cx="500" cy="295" r="8" fill="#221a08" stroke="#f0c75e" stroke-width="1"/>
+  <text x="500" y="298" text-anchor="middle" fill="#f0c75e" font-size="7" font-weight="700">D</text>
+  <text x="510" y="370" fill="#f0c75e" font-size="7" transform="rotate(-90,510,370)">query inbox</text>
+
+  <!-- ── RED: OFFLINE PUSH NOTIFICATION ── -->
+  <!-- Chat Server 2 → Push Notification (down-right) -->
+  <line x1="530" y1="260" x2="840" y2="260" stroke="#f5a0a0" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <line x1="840" y1="260" x2="840" y2="560" stroke="#f5a0a0" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#ar)"/>
+  <text x="850" y="410" fill="#f5a0a0" font-size="8" font-weight="600" transform="rotate(-90,850,410)">user offline → push notif</text>
+
+  <!-- ── BLUE: MEDIA PATH ── -->
+  <!-- Client A ↔ Blob Storage (left side, going down) -->
+  <line x1="80" y1="90" x2="40" y2="90" stroke="#7ab8f5" stroke-width="1.5"/>
+  <line x1="40" y1="90" x2="40" y2="590" stroke="#7ab8f5" stroke-width="1.5"/>
+  <line x1="40" y1="590" x2="50" y2="590" stroke="#7ab8f5" stroke-width="1.5" marker-end="url(#ab)"/>
+  <text x="30" y="340" fill="#7ab8f5" font-size="8" font-weight="600" transform="rotate(-90,30,340)">upload direct (presigned URL)</text>
+
+  <!-- Client B → Blob/CDN (download, right side of blob box) -->
+  <line x1="520" y1="90" x2="520" y2="102" stroke="#7ab8f5" stroke-width="0"/>
+  <line x1="580" y1="90" x2="840" y2="90" stroke="#7ab8f5" stroke-width="1.5"/>
+  <line x1="840" y1="90" x2="840" y2="190" stroke="#7ab8f5" stroke-width="1.5"/>
+  <line x1="840" y1="190" x2="870" y2="190" stroke="#7ab8f5" stroke-width="0"/>
+  <!-- Download label on right side going to blob -->
+  <line x1="720" y1="90" x2="720" y2="52" stroke="none"/>
+  <text x="750" y="87" fill="#7ab8f5" font-size="7">download from CDN →</text>
+  <!-- Actual download arrow from right side down to blob -->
+  <line x1="840" y1="190" x2="840" y2="575" stroke="#7ab8f5" stroke-width="1.5"/>
+  <line x1="840" y1="575" x2="390" y2="575" stroke="#7ab8f5" stroke-width="1.5" marker-end="url(#ab)"/>
+  <text x="850" y="390" fill="#7ab8f5" font-size="8" font-weight="600" transform="rotate(-90,850,390)">download direct</text>
+
+  <!-- ── DASHED: HEARTBEAT ── -->
+  <line x1="150" y1="52" x2="150" y2="50" stroke="#888" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="260" y="48" fill="#888" font-size="8">↕ heartbeat ping/pong (10-30s) on all WS connections</text>
+
+  <!-- ── WS LABEL ── -->
+  <text x="210" y="128" fill="#888" font-size="8">↕ WebSocket (bidirectional, persistent)</text>
+
+</svg>
+</div>
+
+<!-- ── FLOW DESCRIPTIONS ── -->
+<div class="bottom-panels">
+  <div class="flows-grid">
+    <div class="flow-panel fp-send">
+      <div class="fp-title">🟢 Send Path (User A → User B)</div>
+      <div class="fp-steps">
+        <strong>❶</strong> Client A → L4 LB via WebSocket<br>
+        <strong>❷</strong> L4 LB → Chat Server 1<br>
+        <strong>❸</strong> Server 1 → <strong>Cassandra</strong> (persist Message + Inbox) — durability first<br>
+        <strong>❹</strong> Server 1 → <strong>Redis Pub/Sub</strong> (publish to user:B channels)<br>
+        <strong>❺</strong> Redis → Chat Server 2 (deliver to subscriber)<br>
+        <strong>❻</strong> Server 2 → Client B via WebSocket (push)<br>
+        <strong>❼</strong> Client B → Server 2 (ACK)<br>
+        <strong>❽</strong> Server 2 → Cassandra (delete inbox entry)
+      </div>
+    </div>
+    <div class="flow-panel fp-recon">
+      <div class="fp-title">🟡 Reconnect Path (User B comes online)</div>
+      <div class="fp-steps">
+        <strong>Ⓐ</strong> Client B → L4 LB (fresh connection)<br>
+        <strong>Ⓑ</strong> L4 LB → <strong>any</strong> Chat Server (interchangeable)<br>
+        <strong>Ⓒ</strong> Server → <strong>Redis</strong> (subscribe to user:B channels)<br>
+        <strong>Ⓓ</strong> Server → <strong>Cassandra</strong> (query Inbox → batch-fetch Messages)<br>
+        Push all missed → Client ACKs → delete inbox entries<br>
+        <em style="color:#997;">Client uses jittered delay (0-30s) on reconnect</em>
+      </div>
+    </div>
+    <div class="flow-panel fp-media">
+      <div class="fp-title">🔵 Media Path (Presigned URLs)</div>
+      <div class="fp-steps">
+        Client A requests presigned URL over WS<br>
+        Client A <strong>uploads directly</strong> to S3 (left arrow)<br>
+        Message sent with attachmentId (normal send path)<br>
+        Client B <strong>downloads directly</strong> from CDN/S3 (right arrow)<br>
+        <em style="color:#557;">Chat Server never touches binary</em><br>
+        <em style="color:#557;">CDN caches for group media</em>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottlenecks -->
+  <div class="bottleneck-panel">
+    <div class="bp-title">⚠ Bottlenecks at 10× (200M → 2B concurrent)</div>
+    <div class="bottleneck-grid">
+      <div class="bn-item">
+        <div class="bi-title">🟡 Cassandra Compaction</div>
+        <div class="bi-detail">Inbox: 4M writes/sec, high churn (insert then delete on ACK). Tombstones accumulate → reads slow. Fix: LeveledCompaction, CPU headroom, monitor lag.</div>
+      </div>
+      <div class="bn-item">
+        <div class="bi-title">🟡 Redis Connection Fan-Out</div>
+        <div class="bi-detail">2K Chat Servers × 2K Redis nodes. Fix: lazy connection establishment, connection pooling, capacity planning. Operational, not architectural.</div>
+      </div>
+      <div class="bn-item">
+        <div class="bi-title">🟢 Everything Else</div>
+        <div class="bi-detail">L4 LB (cloud), Chat Servers (clone), Blob/CDN (cloud), Push Notif (stateless). No architectural changes at 10×. Two-layer design makes scaling clean.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
