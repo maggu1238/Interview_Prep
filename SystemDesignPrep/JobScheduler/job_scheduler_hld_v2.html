@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Job Scheduler — Scaled Architecture (V3)</title>
+<style>
+body{margin:0;padding:20px;background:#0d1117;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:#c9d1d9;overflow-x:auto}
+svg text{font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1850 1320" xmlns="http://www.w3.org/2000/svg" width="100%">
+<defs>
+<marker id="aG" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#4CAF50"/></marker>
+<marker id="aB" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#42a5f5"/></marker>
+<marker id="aP" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#ab47bc"/></marker>
+<marker id="aO" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#FF9800"/></marker>
+<marker id="aGray" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#666"/></marker>
+</defs>
+
+<!-- ======================== TITLE ======================== -->
+<text x="925" y="35" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">Distributed Job Scheduler — Scaled Architecture (V3)</text>
+<text x="925" y="55" text-anchor="middle" fill="#555" font-size="10">10K tasks/sec · 50K DB writes/sec · 100K concurrent · ≤5s SLA (≤1s fast path) · 3-4 PG shards · ~10K workers · 1.75 TB hot</text>
+
+<!-- ======================== LEGEND ======================== -->
+<rect x="40" y="70" width="1770" height="42" rx="6" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+<!-- Flow legend -->
+<line x1="60" y1="91" x2="90" y2="91" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)"/>
+<text x="100" y="95" fill="#8b949e" font-size="8">Write / Submit</text>
+<line x1="200" y1="91" x2="230" y2="91" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)"/>
+<text x="240" y="95" fill="#8b949e" font-size="8">Read / Query</text>
+<line x1="330" y1="91" x2="360" y2="91" stroke="#ab47bc" stroke-width="2" marker-end="url(#aP)"/>
+<text x="370" y="95" fill="#8b949e" font-size="8">Scheduling / Background</text>
+<line x1="510" y1="91" x2="540" y2="91" stroke="#FF9800" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#aO)"/>
+<text x="550" y="95" fill="#8b949e" font-size="8">Work-stealing / Fallback</text>
+<line x1="690" y1="91" x2="720" y2="91" stroke="#666" stroke-width="2" marker-end="url(#aGray)"/>
+<text x="730" y="95" fill="#8b949e" font-size="8">Archive</text>
+<!-- Shape legend -->
+<rect x="830" y="82" width="18" height="14" rx="3" fill="#131f13" stroke="#4CAF50" stroke-width="1.2"/>
+<text x="854" y="94" fill="#8b949e" font-size="8">Service</text>
+<polygon points="920,82 932,89 920,96 908,89" fill="#1f1f10" stroke="#F9A825" stroke-width="1.2"/>
+<text x="938" y="94" fill="#8b949e" font-size="8">Cache</text>
+<!-- cylinder mini -->
+<g transform="translate(990,80)"><rect x="0" y="4" width="16" height="10" fill="#1a1020" stroke="#8E24AA" stroke-width="1.2"/><ellipse cx="8" cy="4" rx="8" ry="4" fill="#1a1020" stroke="#8E24AA" stroke-width="1.2"/></g>
+<text x="1012" y="94" fill="#8b949e" font-size="8">Database</text>
+<!-- parallelogram mini -->
+<polygon points="1082,82 1102,82 1098,96 1078,96" fill="#0f1a1f" stroke="#00ACC1" stroke-width="1.2"/>
+<text x="1108" y="94" fill="#8b949e" font-size="8">Queue</text>
+<!-- hexagon mini -->
+<polygon points="1168,82 1178,85 1178,93 1168,96 1158,93 1158,85" fill="#1f1a10" stroke="#FF9800" stroke-width="1.2"/>
+<text x="1184" y="94" fill="#8b949e" font-size="8">Load Balancer</text>
+<!-- dashed rect mini -->
+<rect x="1270" y="82" width="18" height="14" rx="3" fill="#150f20" stroke="#ab47bc" stroke-width="1.2" stroke-dasharray="3,2"/>
+<text x="1294" y="94" fill="#8b949e" font-size="8">Background Job</text>
+<!-- client mini -->
+<rect x="1400" y="82" width="16" height="11" rx="2" fill="#131d2b" stroke="#2196F3" stroke-width="1.2"/>
+<rect x="1405" y="93" width="6" height="3" rx="1" fill="#2196F3" opacity="0.4"/>
+<text x="1422" y="94" fill="#8b949e" font-size="8">Client</text>
+
+<!-- ======================== COL 1: CLIENT ======================== -->
+<!-- Client monitor -->
+<rect x="40" y="260" width="130" height="80" rx="6" fill="#131d2b" stroke="#2196F3" stroke-width="2"/>
+<rect x="82" y="340" width="30" height="12" rx="2" fill="#2196F3" opacity="0.4"/>
+<rect x="72" y="352" width="50" height="4" rx="2" fill="#2196F3" opacity="0.3"/>
+<text x="105" y="295" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">Client</text>
+<text x="105" y="310" text-anchor="middle" fill="#8b949e" font-size="8">Services</text>
+<text x="105" y="322" text-anchor="middle" fill="#8b949e" font-size="8">Internal callers</text>
+
+<!-- ======================== COL 2: LOAD BALANCER ======================== -->
+<polygon points="295,275 345,255 395,275 395,325 345,345 295,325" fill="#1f1a10" stroke="#FF9800" stroke-width="2"/>
+<text x="345" y="298" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">Load</text>
+<text x="345" y="312" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">Balancer</text>
+
+<!-- ======================== COL 3: API SERVICE ======================== -->
+<rect x="480" y="230" width="190" height="130" rx="6" fill="#131f13" stroke="#4CAF50" stroke-width="2"/>
+<line x1="490" y1="245" x2="510" y2="245" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+<line x1="490" y1="250" x2="510" y2="250" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+<line x1="490" y1="255" x2="510" y2="255" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+<text x="575" y="260" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">API Service</text>
+<rect x="514" y="246" width="62" height="14" rx="7" fill="#4CAF50" opacity="0.2"/>
+<text x="545" y="256" text-anchor="middle" fill="#4CAF50" font-size="7" font-weight="bold">STATELESS</text>
+<text x="575" y="282" text-anchor="middle" fill="#c9d1d9" font-size="8">POST /v1/jobs</text>
+<text x="575" y="294" text-anchor="middle" fill="#c9d1d9" font-size="8">GET  /v1/jobs/{id}</text>
+<text x="575" y="306" text-anchor="middle" fill="#c9d1d9" font-size="8">DELETE /v1/jobs/{id}</text>
+<text x="575" y="318" text-anchor="middle" fill="#c9d1d9" font-size="8">GET  /v1/jobs/{id}/executions</text>
+<text x="575" y="340" text-anchor="middle" fill="#81c784" font-size="8" font-weight="bold">Fast path: immediate → queue direct</text>
+
+<!-- API detail box -->
+<rect x="480" y="375" width="190" height="52" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+<line x1="575" y1="360" x2="575" y2="375" stroke="#30363d" stroke-width="0.5"/>
+<text x="490" y="390" fill="#6a737d" font-size="7">Fast path: if scheduled_at ≤ NOW()</text>
+<text x="490" y="402" fill="#6a737d" font-size="7">  → INSERT status='queued' + enqueue</text>
+<text x="490" y="414" fill="#6a737d" font-size="7">Normal: INSERT status='pending' (scheduler picks up)</text>
+
+<!-- ======================== COL 4: POSTGRES (sharded) ======================== -->
+<!-- Shard 1 -->
+<g transform="translate(770, 160)">
+<rect x="0" y="15" width="140" height="90" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+<ellipse cx="70" cy="15" rx="70" ry="15" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+<path d="M 0,105 A 70,15 0 0,0 140,105" fill="none" stroke="#8E24AA" stroke-width="2"/>
+<text x="70" y="45" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Postgres Shard 1</text>
+<text x="70" y="60" text-anchor="middle" fill="#c9d1d9" font-size="8">Jobs + Executions</text>
+<text x="70" y="75" text-anchor="middle" fill="#c9d1d9" font-size="8">+ Dependencies</text>
+<text x="70" y="92" text-anchor="middle" fill="#81c784" font-size="7" font-weight="bold">~12-15K writes/sec</text>
+</g>
+<!-- Shard 2 -->
+<g transform="translate(770, 300)">
+<rect x="0" y="15" width="140" height="90" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+<ellipse cx="70" cy="15" rx="70" ry="15" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+<path d="M 0,105 A 70,15 0 0,0 140,105" fill="none" stroke="#8E24AA" stroke-width="2"/>
+<text x="70" y="45" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Postgres Shard 2</text>
+<text x="70" y="60" text-anchor="middle" fill="#c9d1d9" font-size="8">Jobs + Executions</text>
+<text x="70" y="75" text-anchor="middle" fill="#c9d1d9" font-size="8">+ Dependencies</text>
+<text x="70" y="92" text-anchor="middle" fill="#81c784" font-size="7" font-weight="bold">~12-15K writes/sec</text>
+</g>
+<!-- Shard 3 -->
+<g transform="translate(770, 440)">
+<rect x="0" y="15" width="140" height="90" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+<ellipse cx="70" cy="15" rx="70" ry="15" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+<path d="M 0,105 A 70,15 0 0,0 140,105" fill="none" stroke="#8E24AA" stroke-width="2"/>
+<text x="70" y="45" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Postgres Shard 3</text>
+<text x="70" y="60" text-anchor="middle" fill="#c9d1d9" font-size="8">Jobs + Executions</text>
+<text x="70" y="75" text-anchor="middle" fill="#c9d1d9" font-size="8">+ Dependencies</text>
+<text x="70" y="92" text-anchor="middle" fill="#81c784" font-size="7" font-weight="bold">~12-15K writes/sec</text>
+</g>
+<!-- Read Replica -->
+<g transform="translate(770, 575)">
+<rect x="0" y="15" width="140" height="55" fill="#1a1020" stroke="#8E24AA" stroke-width="1.5" stroke-dasharray="5,3"/>
+<ellipse cx="70" cy="15" rx="70" ry="15" fill="#1a1020" stroke="#8E24AA" stroke-width="1.5" stroke-dasharray="5,3"/>
+<path d="M 0,70 A 70,15 0 0,0 140,70" fill="none" stroke="#8E24AA" stroke-width="1.5" stroke-dasharray="5,3"/>
+<text x="70" y="40" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Read Replicas</text>
+<text x="70" y="55" text-anchor="middle" fill="#8b949e" font-size="8">Status queries</text>
+</g>
+
+<!-- Postgres detail box -->
+<rect x="935" y="145" width="230" height="150" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+<line x1="910" y1="230" x2="935" y2="230" stroke="#30363d" stroke-width="0.5"/>
+<text x="945" y="162" fill="#fff" font-size="8" font-weight="bold">Schema</text>
+<text x="945" y="176" fill="#c9d1d9" font-size="7">Jobs: job_id PK, schedule (cron), payload JSONB,</text>
+<text x="945" y="187" fill="#c9d1d9" font-size="7">  priority, max_retries, timeout_sec, status, next_run_at</text>
+<text x="945" y="201" fill="#c9d1d9" font-size="7">Executions: execution_id PK, job_id FK, status,</text>
+<text x="945" y="212" fill="#c9d1d9" font-size="7">  worker_id, locked_until, retry_count, pending_dep_count</text>
+<text x="945" y="226" fill="#c9d1d9" font-size="7">Task_dependencies: execution_id FK, depends_on_id FK</text>
+<text x="945" y="244" fill="#fff" font-size="8" font-weight="bold">Indexes</text>
+<text x="945" y="257" fill="#81c784" font-size="7">PARTIAL: (next_run_at) WHERE status='active'</text>
+<text x="945" y="268" fill="#81c784" font-size="7">COMPOSITE: executions(status, scheduled_at)</text>
+<text x="945" y="282" fill="#6a737d" font-size="7">Shard key: task_id (uniform). 1.75 TB hot (7-day)</text>
+
+<!-- ======================== COL 5: SCHEDULER ======================== -->
+<!-- Scheduler Instance 1 -->
+<rect x="1210" y="175" width="190" height="100" rx="6" fill="#150f20" stroke="#ab47bc" stroke-width="1.5" stroke-dasharray="6,3"/>
+<circle cx="1230" cy="193" r="8" fill="none" stroke="#ab47bc" stroke-width="1.5"/>
+<circle cx="1230" cy="193" r="3" fill="#ab47bc"/>
+<text x="1305" y="200" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Scheduler 1</text>
+<text x="1305" y="216" text-anchor="middle" fill="#c9d1d9" font-size="8">Owns shard range 1</text>
+<text x="1305" y="232" text-anchor="middle" fill="#c9d1d9" font-size="8">Poll every 1-2s</text>
+<text x="1305" y="248" text-anchor="middle" fill="#c9d1d9" font-size="8">DAG resolve + enqueue</text>
+<text x="1305" y="264" text-anchor="middle" fill="#81c784" font-size="7" font-weight="bold">Batched dep resolution (100ms)</text>
+
+<!-- Scheduler Instance 2 -->
+<rect x="1210" y="295" width="190" height="80" rx="6" fill="#150f20" stroke="#ab47bc" stroke-width="1.5" stroke-dasharray="6,3"/>
+<circle cx="1230" cy="313" r="8" fill="none" stroke="#ab47bc" stroke-width="1.5"/>
+<circle cx="1230" cy="313" r="3" fill="#ab47bc"/>
+<text x="1305" y="320" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Scheduler 2</text>
+<text x="1305" y="336" text-anchor="middle" fill="#c9d1d9" font-size="8">Owns shard range 2</text>
+<text x="1305" y="352" text-anchor="middle" fill="#c9d1d9" font-size="8">Poll every 1-2s</text>
+<text x="1305" y="368" text-anchor="middle" fill="#81c784" font-size="7" font-weight="bold">No SPOF — active-active</text>
+
+<!-- Scheduler Instance 3 -->
+<rect x="1210" y="395" width="190" height="65" rx="6" fill="#150f20" stroke="#ab47bc" stroke-width="1.5" stroke-dasharray="6,3"/>
+<circle cx="1230" cy="413" r="8" fill="none" stroke="#ab47bc" stroke-width="1.5"/>
+<circle cx="1230" cy="413" r="3" fill="#ab47bc"/>
+<text x="1305" y="420" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Scheduler 3</text>
+<text x="1305" y="436" text-anchor="middle" fill="#c9d1d9" font-size="8">Owns shard range 3</text>
+<text x="1305" y="452" text-anchor="middle" fill="#81c784" font-size="7" font-weight="bold">Shard-partitioned polling</text>
+
+<!-- ======================== COL 6: TASK QUEUES (priority) ======================== -->
+<!-- High Priority Queue -->
+<polygon points="1500,195 1690,195 1670,245 1480,245" fill="#0f1a1f" stroke="#00ACC1" stroke-width="2"/>
+<text x="1585" y="216" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">High Priority Q</text>
+<text x="1585" y="233" text-anchor="middle" fill="#c9d1d9" font-size="8">SQS / RabbitMQ</text>
+
+<!-- Normal Priority Queue -->
+<polygon points="1500,275 1690,275 1670,325 1480,325" fill="#0f1a1f" stroke="#00ACC1" stroke-width="2"/>
+<text x="1585" y="296" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Normal Priority Q</text>
+<text x="1585" y="313" text-anchor="middle" fill="#c9d1d9" font-size="8">SQS / RabbitMQ</text>
+
+<!-- Low Priority Queue -->
+<polygon points="1500,355 1690,355 1670,405 1480,405" fill="#0f1a1f" stroke="#00ACC1" stroke-width="2"/>
+<text x="1585" y="376" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Low Priority Q</text>
+<text x="1585" y="393" text-anchor="middle" fill="#c9d1d9" font-size="8">SQS / RabbitMQ</text>
+
+<!-- Queue detail box -->
+<rect x="1480" y="420" width="210" height="52" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+<line x1="1585" y1="405" x2="1585" y2="420" stroke="#30363d" stroke-width="0.5"/>
+<text x="1490" y="436" fill="#6a737d" font-size="7">Visibility timeout = lease (locked_until)</text>
+<text x="1490" y="448" fill="#6a737d" font-size="7">At-least-once delivery</text>
+<text x="1490" y="460" fill="#6a737d" font-size="7">Priority routing by scheduler at enqueue time</text>
+
+<!-- ======================== WORKERS (below main flow) ======================== -->
+<!-- High Priority Workers -->
+<rect x="1210" y="560" width="195" height="90" rx="6" fill="#131f13" stroke="#4CAF50" stroke-width="2"/>
+<line x1="1220" y1="575" x2="1240" y2="575" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+<line x1="1220" y1="580" x2="1240" y2="580" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+<line x1="1220" y1="585" x2="1240" y2="585" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+<text x="1308" y="590" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Hi-Pri Workers</text>
+<rect x="1256" y="578" width="60" height="14" rx="7" fill="#FF9800" opacity="0.2"/>
+<text x="1286" y="588" text-anchor="middle" fill="#FF9800" font-size="7" font-weight="bold">DEDICATED</text>
+<text x="1308" y="612" text-anchor="middle" fill="#c9d1d9" font-size="8">Always available</text>
+<text x="1308" y="626" text-anchor="middle" fill="#c9d1d9" font-size="8">Work-steal from normal Q</text>
+<text x="1308" y="640" text-anchor="middle" fill="#81c784" font-size="7" font-weight="bold">Pull-based · Heartbeat 30-60s</text>
+
+<!-- Shared Workers -->
+<rect x="1480" y="560" width="195" height="90" rx="6" fill="#131f13" stroke="#4CAF50" stroke-width="2"/>
+<line x1="1490" y1="575" x2="1510" y2="575" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+<line x1="1490" y1="580" x2="1510" y2="580" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+<line x1="1490" y1="585" x2="1510" y2="585" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+<text x="1578" y="590" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Shared Workers</text>
+<rect x="1534" y="578" width="45" height="14" rx="7" fill="#4CAF50" opacity="0.2"/>
+<text x="1557" y="588" text-anchor="middle" fill="#4CAF50" font-size="7" font-weight="bold">~10K</text>
+<text x="1578" y="612" text-anchor="middle" fill="#c9d1d9" font-size="8">Normal + Low priority</text>
+<text x="1578" y="626" text-anchor="middle" fill="#c9d1d9" font-size="8">Atomic claim: UPDATE WHERE</text>
+<text x="1578" y="640" text-anchor="middle" fill="#81c784" font-size="7" font-weight="bold">Pull-based · Heartbeat 30-60s</text>
+
+<!-- ======================== S3 + ARCHIVER ======================== -->
+<!-- Archiver -->
+<rect x="1210" y="700" width="140" height="60" rx="6" fill="#150f20" stroke="#ab47bc" stroke-width="1.5" stroke-dasharray="6,3"/>
+<circle cx="1230" cy="718" r="8" fill="none" stroke="#ab47bc" stroke-width="1.5"/>
+<circle cx="1230" cy="718" r="3" fill="#ab47bc"/>
+<text x="1290" y="728" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Archiver</text>
+<text x="1290" y="745" text-anchor="middle" fill="#8b949e" font-size="8">Periodic cleanup</text>
+
+<!-- S3 -->
+<g transform="translate(1430, 685)">
+<rect x="0" y="15" width="130" height="55" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+<ellipse cx="65" cy="15" rx="65" ry="15" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+<path d="M 0,70 A 65,15 0 0,0 130,70" fill="none" stroke="#8E24AA" stroke-width="2"/>
+<text x="65" y="42" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">S3 Cold Storage</text>
+<text x="65" y="58" text-anchor="middle" fill="#8b949e" font-size="8">Executions > 7 days</text>
+</g>
+
+<!-- ======================== ARROWS ======================== -->
+<!-- Client → LB (green) -->
+<line x1="170" y1="300" x2="293" y2="300" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)"/>
+<text x="230" y="293" text-anchor="middle" fill="#4CAF50" font-size="7" font-style="italic">W1: submit job</text>
+
+<!-- LB → API (green) -->
+<line x1="397" y1="300" x2="478" y2="300" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)"/>
+
+<!-- API → Postgres Shard 1 (green, write) -->
+<path d="M 670 270 L 720 270 L 720 230 L 768 230" fill="none" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)"/>
+<text x="722" y="248" fill="#4CAF50" font-size="7" font-style="italic" transform="rotate(-90,722,248)">W2: persist</text>
+
+<!-- API → Postgres Shard 2 (green, write) -->
+<line x1="670" y1="300" x2="768" y2="360" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)"/>
+
+<!-- API → Postgres Shard 3 (green, write) -->
+<path d="M 670 340 L 720 340 L 720 500 L 768 500" fill="none" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)"/>
+
+<!-- API → High Priority Q (green, fast path) -->
+<path d="M 670 260 L 700 260 L 700 140 L 1500 140 L 1500 195" fill="none" stroke="#4CAF50" stroke-width="2.5" marker-end="url(#aG)"/>
+<rect x="1020" y="127" width="80" height="16" rx="8" fill="#4CAF50" opacity="0.15"/>
+<text x="1060" y="139" text-anchor="middle" fill="#4CAF50" font-size="8" font-weight="bold">FAST PATH</text>
+<text x="1150" y="139" fill="#4CAF50" font-size="7" font-style="italic">immediate tasks → queue direct (≤100ms)</text>
+
+<!-- Read path: API → Read Replicas (blue) -->
+<path d="M 670 320 L 740 320 L 740 620 L 768 620" fill="none" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)"/>
+<text x="742" y="490" fill="#42a5f5" font-size="7" font-style="italic" transform="rotate(-90,742,490)">R1: status queries</text>
+
+<!-- Scheduler 1 → Postgres Shard 1 (purple, poll) -->
+<line x1="1208" y1="225" x2="912" y2="225" stroke="#ab47bc" stroke-width="2" marker-end="url(#aP)"/>
+<text x="1050" y="218" text-anchor="middle" fill="#ab47bc" font-size="7" font-style="italic">P1: poll due jobs (WHERE next_run_at ≤ NOW())</text>
+
+<!-- Scheduler 2 → Postgres Shard 2 (purple) -->
+<line x1="1208" y1="345" x2="912" y2="360" stroke="#ab47bc" stroke-width="2" marker-end="url(#aP)"/>
+<text x="1050" y="340" text-anchor="middle" fill="#ab47bc" font-size="7" font-style="italic">P2: poll shard 2</text>
+
+<!-- Scheduler 3 → Postgres Shard 3 (purple) -->
+<path d="M 1208 430 L 1180 430 L 1180 500 L 912 500" fill="none" stroke="#ab47bc" stroke-width="2" marker-end="url(#aP)"/>
+<text x="1050" y="493" text-anchor="middle" fill="#ab47bc" font-size="7" font-style="italic">P3: poll shard 3 + batch dep resolve</text>
+
+<!-- Scheduler 1 → High Q (purple) -->
+<line x1="1402" y1="220" x2="1498" y2="220" stroke="#ab47bc" stroke-width="2" marker-end="url(#aP)"/>
+<text x="1450" y="213" text-anchor="middle" fill="#ab47bc" font-size="7" font-style="italic">enqueue</text>
+
+<!-- Scheduler 2 → Normal Q (purple) -->
+<line x1="1402" y1="335" x2="1498" y2="300" stroke="#ab47bc" stroke-width="2" marker-end="url(#aP)"/>
+
+<!-- Scheduler 3 → Low Q (purple) -->
+<path d="M 1402 430 L 1440 430 L 1440 380 L 1498 380" fill="none" stroke="#ab47bc" stroke-width="2" marker-end="url(#aP)"/>
+
+<!-- High Q → Hi-Pri Workers (blue, pull) -->
+<path d="M 1585 245 L 1585 505 L 1308 505 L 1308 558" fill="none" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)"/>
+<text x="1445" y="508" fill="#42a5f5" font-size="7" font-style="italic">pull (hi-pri)</text>
+
+<!-- Normal Q → Shared Workers (blue, pull) -->
+<path d="M 1600 325 L 1600 525 L 1578 525 L 1578 558" fill="none" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)"/>
+<text x="1620" y="445" fill="#42a5f5" font-size="7" font-style="italic">pull (normal)</text>
+
+<!-- Low Q → Shared Workers (blue, pull) -->
+<path d="M 1620 405 L 1620 535 L 1600 535 L 1600 558" fill="none" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)"/>
+
+<!-- Work-stealing: Hi-Pri Workers → Normal Q (orange dashed) -->
+<path d="M 1407 605 L 1440 605 L 1440 300 L 1478 300" fill="none" stroke="#FF9800" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#aO)"/>
+<text x="1442" y="460" fill="#FF9800" font-size="7" font-style="italic" transform="rotate(-90,1442,460)">work-steal when idle</text>
+
+<!-- Workers → Postgres (green, status update + heartbeat) -->
+<path d="M 1210 630 L 1170 630 L 1170 670 L 920 670 L 920 400 L 912 400" fill="none" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)"/>
+<text x="1040" y="663" text-anchor="middle" fill="#4CAF50" font-size="7" font-style="italic">W3: claim (lease) + heartbeat + status update</text>
+
+<path d="M 1480 640 L 1460 640 L 1460 680 L 940 680 L 940 420 L 912 420" fill="none" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)"/>
+
+<!-- Postgres → Archiver (gray) -->
+<path d="M 840 560 L 840 730 L 1208 730" fill="none" stroke="#666" stroke-width="1.5" marker-end="url(#aGray)"/>
+<text x="1020" y="723" text-anchor="middle" fill="#666" font-size="7" font-style="italic">old executions (> 7 days)</text>
+
+<!-- Archiver → S3 (gray) -->
+<line x1="1352" y1="730" x2="1428" y2="730" stroke="#666" stroke-width="1.5" marker-end="url(#aGray)"/>
+<text x="1390" y="723" text-anchor="middle" fill="#666" font-size="7" font-style="italic">archive</text>
+
+<!-- ======================== BOTTOM PANEL ======================== -->
+<rect x="40" y="810" width="1770" height="490" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+
+<!-- Decisions -->
+<text x="60" y="838" fill="#fff" font-size="12" font-weight="bold">Key Decisions</text>
+<rect x="60" y="848" width="840" height="150" rx="4" fill="#0d1117" stroke="#30363d" stroke-width="0.5"/>
+<text x="75" y="868" fill="#42a5f5" font-size="8" font-weight="bold">Why Postgres over Cassandra/DynamoDB?</text>
+<text x="75" y="882" fill="#c9d1d9" font-size="8">• ACID transactions for atomic task claim (UPDATE WHERE status='pending')</text>
+<text x="75" y="894" fill="#c9d1d9" font-size="8">• Efficient B-tree range scans for scheduler poll (next_run_at ≤ NOW())</text>
+<text x="75" y="906" fill="#c9d1d9" font-size="8">• Partial indexes — index only active jobs, keeps index small as old jobs accumulate</text>
+<text x="75" y="918" fill="#c9d1d9" font-size="8">• Strong consistency — no stale reads of task status (correctness is non-negotiable)</text>
+<text x="75" y="936" fill="#00ACC1" font-size="8" font-weight="bold">Why SQS/RabbitMQ over Kafka?</text>
+<text x="75" y="950" fill="#c9d1d9" font-size="8">• Visibility timeout maps directly to our lease (locked_until) pattern</text>
+<text x="75" y="962" fill="#c9d1d9" font-size="8">• No need for event replay — executions tracked in DB. Kafka's retention = wasted storage</text>
+<text x="75" y="974" fill="#c9d1d9" font-size="8">• Over DB-as-queue: 50K writes/sec too high for SELECT FOR UPDATE SKIP LOCKED contention</text>
+<text x="75" y="990" fill="#4CAF50" font-size="8" font-weight="bold">Why Pull over Push for workers?</text>
+<text x="75" y="990" fill="#c9d1d9" font-size="8">Natural backpressure — busy worker doesn't pull. No scheduler-side load tracking needed.</text>
+
+<text x="920" y="838" fill="#fff" font-size="12" font-weight="bold">Scheduler HA Strategy</text>
+<rect x="920" y="848" width="870" height="150" rx="4" fill="#0d1117" stroke="#30363d" stroke-width="0.5"/>
+<text x="935" y="868" fill="#ab47bc" font-size="8" font-weight="bold">Multiple Active Schedulers (chosen) vs Leader Election</text>
+<text x="935" y="886" fill="#c9d1d9" font-size="8">┌──────────────────────┬──────────────────────┬──────────────────────────┐</text>
+<text x="935" y="898" fill="#c9d1d9" font-size="8">│                      │ Leader Election      │ Multiple Active          │</text>
+<text x="935" y="910" fill="#c9d1d9" font-size="8">├──────────────────────┼──────────────────────┼──────────────────────────┤</text>
+<text x="935" y="922" fill="#c9d1d9" font-size="8">│ Complexity           │ Needs ZK/etcd        │ Just DB queries          │</text>
+<text x="935" y="934" fill="#c9d1d9" font-size="8">│ Failover gap         │ 5-10s                │ None                     │</text>
+<text x="935" y="946" fill="#c9d1d9" font-size="8">│ DB contention        │ Low (one poller)     │ Eliminated (partitioned) │</text>
+<text x="935" y="958" fill="#c9d1d9" font-size="8">│ Scale                │ Vertical only        │ Linear with shards       │</text>
+<text x="935" y="970" fill="#c9d1d9" font-size="8">└──────────────────────┴──────────────────────┴──────────────────────────┘</text>
+<text x="935" y="990" fill="#81c784" font-size="8" font-weight="bold">✓ Multiple active chosen: no SPOF, no failover gap, scales with shard count</text>
+
+<!-- Optimizations -->
+<text x="60" y="1025" fill="#fff" font-size="12" font-weight="bold">Optimizations</text>
+<rect x="60" y="1035" width="1730" height="110" rx="4" fill="#0d1117" stroke="#30363d" stroke-width="0.5"/>
+<text x="75" y="1055" fill="#81c784" font-size="8">1.</text><text x="90" y="1055" fill="#c9d1d9" font-size="8">Fast path for immediate tasks — API enqueues directly, bypasses 1-2s poll delay → ≤100ms dispatch</text>
+<text x="75" y="1070" fill="#81c784" font-size="8">2.</text><text x="90" y="1070" fill="#c9d1d9" font-size="8">Partial index on active jobs — index stays small as cancelled/completed jobs accumulate (bounded index vs unbounded table)</text>
+<text x="75" y="1085" fill="#81c784" font-size="8">3.</text><text x="90" y="1085" fill="#c9d1d9" font-size="8">Two-table design (Jobs vs Executions) — separates config from runtime state, enables clean recurring lifecycle</text>
+<text x="75" y="1100" fill="#81c784" font-size="8">4.</text><text x="90" y="1100" fill="#c9d1d9" font-size="8">DAG dependency counter (Kahn's algorithm) — O(1) eligibility check per poll, no graph traversal at runtime</text>
+<text x="75" y="1115" fill="#81c784" font-size="8">5.</text><text x="90" y="1115" fill="#c9d1d9" font-size="8">Batched dependency resolution — 100ms micro-batches reduce write amplification from per-completion updates</text>
+<text x="75" y="1130" fill="#81c784" font-size="8">6.</text><text x="90" y="1130" fill="#c9d1d9" font-size="8">Priority-partitioned queues + dedicated workers — hi-pri tasks never wait behind normal backlog; work-stealing reduces idle waste</text>
+<text x="930" y="1055" fill="#81c784" font-size="8">7.</text><text x="945" y="1055" fill="#c9d1d9" font-size="8">7-day hot window + S3 archival — keeps active Postgres at ~1.75 TB</text>
+<text x="930" y="1070" fill="#81c784" font-size="8">8.</text><text x="945" y="1070" fill="#c9d1d9" font-size="8">Read replicas per shard — status queries hit replicas, writes stay on primary (no read/write contention)</text>
+
+<!-- Evolution -->
+<text x="60" y="1172" fill="#fff" font-size="12" font-weight="bold">Design Evolution</text>
+<rect x="60" y="1182" width="1730" height="100" rx="4" fill="#0d1117" stroke="#30363d" stroke-width="0.5"/>
+<!-- V1 -->
+<rect x="80" y="1198" width="8" height="8" rx="2" fill="#ef5350"/>
+<text x="96" y="1206" fill="#ef5350" font-size="9" font-weight="bold">V1 (Naive)</text>
+<text x="175" y="1206" fill="#c9d1d9" font-size="8">Single scheduler process + DB-as-queue (SELECT FOR UPDATE SKIP LOCKED) + single worker pool + no priority</text>
+<text x="175" y="1220" fill="#6a737d" font-size="7">Bottleneck: scheduler SPOF, DB poll contention at ~10K/sec, no priority isolation, 5-10s failover gap</text>
+<!-- V2 -->
+<rect x="80" y="1240" width="8" height="8" rx="2" fill="#FF9800"/>
+<text x="96" y="1248" fill="#FF9800" font-size="9" font-weight="bold">V2 (Improved)</text>
+<text x="195" y="1248" fill="#c9d1d9" font-size="8">Dedicated message queue (SQS) + pull-based workers + leader-elected scheduler + read replicas</text>
+<text x="195" y="1262" fill="#6a737d" font-size="7">Bottleneck: single scheduler still SPOF (5-10s failover), no fast path, no priority queues</text>
+<!-- V3 -->
+<rect x="80" y="1270" width="8" height="8" rx="2" fill="#4CAF50"/>
+<text x="96" y="1278" fill="#4CAF50" font-size="9" font-weight="bold">V3 (Final)</text>
+<text x="175" y="1278" fill="#c9d1d9" font-size="8">Multiple active schedulers + shard-partitioned polling + priority queues + fast path + work-stealing + batched DAG resolution</text>
+
+</svg>
+</body>
+</html>
