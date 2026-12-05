@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>News Aggregator (Google News) — Final HLD</title>
+<style>
+  body { background: #0d1117; margin: 0; display: flex; justify-content: center; padding: 20px; }
+  svg { max-width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 1750 1200" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, system-ui, sans-serif">
+  <defs>
+    <marker id="aG" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#4CAF50"/></marker>
+    <marker id="aB" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#42a5f5"/></marker>
+    <marker id="aP" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#ab47bc"/></marker>
+    <marker id="aO" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#FF9800"/></marker>
+    <marker id="aR" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#d81b60"/></marker>
+    <marker id="aTeal" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#26A69A"/></marker>
+  </defs>
+
+  <!-- ================================================================ -->
+  <!-- TITLE                                                            -->
+  <!-- ================================================================ -->
+  <text x="875" y="28" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">News Aggregator (Google News) — Final Architecture</text>
+  <text x="875" y="46" text-anchor="middle" fill="#555" font-size="10">100M DAU · 10K QPS steady / millions at spike · &lt;200ms feed latency · ~1 write/sec · Availability &gt;&gt; Consistency</text>
+
+  <!-- ================================================================ -->
+  <!-- LEGEND                                                           -->
+  <!-- ================================================================ -->
+  <rect x="310" y="58" width="1050" height="28" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <line x1="320" y1="72" x2="355" y2="72" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)"/>
+  <text x="360" y="76" fill="#8b949e" font-size="8">Read</text>
+  <line x1="400" y1="72" x2="435" y2="72" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)"/>
+  <text x="440" y="76" fill="#8b949e" font-size="8">Write</text>
+  <line x1="485" y1="72" x2="520" y2="72" stroke="#ab47bc" stroke-width="2" marker-end="url(#aP)"/>
+  <text x="525" y="76" fill="#8b949e" font-size="8">CDC</text>
+  <line x1="560" y1="72" x2="595" y2="72" stroke="#26A69A" stroke-width="2" marker-end="url(#aTeal)"/>
+  <text x="600" y="76" fill="#8b949e" font-size="8">Search</text>
+  <line x1="650" y1="72" x2="685" y2="72" stroke="#FF9800" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#aO)"/>
+  <text x="690" y="76" fill="#8b949e" font-size="8">Fallback</text>
+  <line x1="745" y1="72" x2="780" y2="72" stroke="#d81b60" stroke-width="2" marker-end="url(#aR)"/>
+  <text x="785" y="76" fill="#8b949e" font-size="8">Dedup</text>
+  <!-- shapes -->
+  <rect x="840" y="65" width="12" height="12" rx="2" fill="none" stroke="#8b949e" stroke-width="1"/>
+  <text x="856" y="76" fill="#8b949e" font-size="8">Service</text>
+  <ellipse cx="918" cy="72" rx="7" ry="5" fill="none" stroke="#8b949e" stroke-width="1"/>
+  <text x="929" y="76" fill="#8b949e" font-size="8">DB</text>
+  <polygon points="968,66 978,72 968,78 958,72" fill="none" stroke="#8b949e" stroke-width="1"/>
+  <text x="983" y="76" fill="#8b949e" font-size="8">Cache</text>
+  <polygon points="1035,65 1052,65 1048,79 1031,79" fill="none" stroke="#8b949e" stroke-width="1"/>
+  <text x="1057" y="76" fill="#8b949e" font-size="8">Queue</text>
+  <rect x="1105" y="65" width="12" height="12" rx="2" fill="none" stroke="#8b949e" stroke-width="1" stroke-dasharray="3,2"/>
+  <text x="1121" y="76" fill="#8b949e" font-size="8">Background</text>
+
+  <!-- ================================================================ -->
+  <!-- ZONE LABELS                                                      -->
+  <!-- ================================================================ -->
+  <rect x="20" y="93" width="1710" height="195" rx="8" fill="none" stroke="#42a5f5" stroke-width="1" stroke-dasharray="10,5" opacity="0.15"/>
+  <text x="35" y="110" fill="#42a5f5" font-size="9" font-weight="bold" opacity="0.4">READ PLANE</text>
+
+  <rect x="20" y="295" width="1710" height="85" rx="8" fill="none" stroke="#26A69A" stroke-width="1" stroke-dasharray="10,5" opacity="0.15"/>
+  <text x="35" y="312" fill="#26A69A" font-size="9" font-weight="bold" opacity="0.4">SEARCH PLANE</text>
+
+  <rect x="20" y="387" width="1710" height="95" rx="8" fill="none" stroke="#ab47bc" stroke-width="1" stroke-dasharray="10,5" opacity="0.15"/>
+  <text x="35" y="404" fill="#ab47bc" font-size="9" font-weight="bold" opacity="0.4">CDC PLANE</text>
+
+  <rect x="20" y="489" width="1710" height="300" rx="8" fill="none" stroke="#4CAF50" stroke-width="1" stroke-dasharray="10,5" opacity="0.15"/>
+  <text x="35" y="506" fill="#4CAF50" font-size="9" font-weight="bold" opacity="0.4">WRITE PLANE</text>
+
+  <!-- ================================================================ -->
+  <!-- READ PLANE                                                       -->
+  <!-- ================================================================ -->
+
+  <!-- Client -->
+  <rect x="50" y="150" width="100" height="55" rx="6" fill="#131d2b" stroke="#2196F3" stroke-width="2"/>
+  <rect x="78" y="205" width="44" height="8" rx="2" fill="#2196F3" opacity="0.4"/>
+  <rect x="68" y="213" width="64" height="3" rx="2" fill="#2196F3" opacity="0.3"/>
+  <text x="100" y="173" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Client</text>
+  <text x="100" y="186" text-anchor="middle" fill="#8b949e" font-size="8">Web / Mobile</text>
+
+  <!-- API Gateway -->
+  <polygon points="240,150 310,133 380,150 380,195 310,212 240,195" fill="#1f1a10" stroke="#FF9800" stroke-width="2"/>
+  <text x="310" y="168" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">API Gateway</text>
+  <text x="310" y="181" text-anchor="middle" fill="#8b949e" font-size="8">routing · auth · rate limit</text>
+  <text x="310" y="194" text-anchor="middle" fill="#81c784" font-size="7">100-200 inst. at spike</text>
+
+  <!-- Feed Service -->
+  <rect x="460" y="145" width="150" height="60" rx="6" fill="#0f1525" stroke="#1976D2" stroke-width="2"/>
+  <line x1="470" y1="158" x2="488" y2="158" stroke="#1976D2" stroke-width="1.5" opacity="0.5"/>
+  <line x1="470" y1="163" x2="488" y2="163" stroke="#1976D2" stroke-width="1.5" opacity="0.5"/>
+  <line x1="470" y1="168" x2="488" y2="168" stroke="#1976D2" stroke-width="1.5" opacity="0.5"/>
+  <text x="535" y="172" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Feed Service</text>
+  <text x="535" y="186" text-anchor="middle" fill="#81c784" font-size="8" font-weight="bold">&lt;200ms · stateless · ~100 inst.</text>
+  <text x="535" y="199" text-anchor="middle" fill="#8b949e" font-size="8">in-memory category filter</text>
+
+  <!-- Redis Feed Cache -->
+  <polygon points="720,175 810,135 900,175 810,215" fill="#1f1f10" stroke="#F9A825" stroke-width="2"/>
+  <text x="810" y="172" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Redis</text>
+  <text x="810" y="186" text-anchor="middle" fill="#8b949e" font-size="8">Feed Cache</text>
+
+  <!-- Redis Feed detail box -->
+  <rect x="920" y="110" width="235" height="105" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <line x1="900" y1="170" x2="920" y2="170" stroke="#30363d" stroke-width="1"/>
+  <text x="930" y="127" fill="#F9A825" font-size="9" font-weight="bold">Feed Sorted Sets</text>
+  <text x="930" y="142" fill="#c9d1d9" font-size="8" font-family="monospace">ZADD feed:{region} {ts} {json}</text>
+  <text x="930" y="155" fill="#c9d1d9" font-size="8" font-family="monospace">ZREVRANGE feed:IN 0 999</text>
+  <text x="930" y="168" fill="#c9d1d9" font-size="8" font-family="monospace">ZREMRANGEBYRANK feed:IN 0 -1001</text>
+  <text x="930" y="184" fill="#8b949e" font-size="8">~1K–2K articles/region · JSON w/ category</text>
+  <text x="930" y="197" fill="#8b949e" font-size="8">Master + ~100 read replicas per region at spike</text>
+  <text x="930" y="210" fill="#81c784" font-size="8" font-weight="bold">~5ms read · 100K req/s per instance</text>
+
+  <!-- Redis User Prefs -->
+  <polygon points="720,250 810,220 900,250 810,280" fill="#1f1f10" stroke="#F9A825" stroke-width="2"/>
+  <text x="810" y="248" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">Redis</text>
+  <text x="810" y="261" text-anchor="middle" fill="#8b949e" font-size="7">User Prefs</text>
+
+  <!-- User Prefs detail box -->
+  <rect x="920" y="228" width="235" height="50" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <line x1="900" y1="250" x2="920" y2="250" stroke="#30363d" stroke-width="1"/>
+  <text x="930" y="245" fill="#F9A825" font-size="9" font-weight="bold">user_prefs:{userId}</text>
+  <text x="930" y="260" fill="#c9d1d9" font-size="8" font-family="monospace">GET → ["sports","politics","tech"]</text>
+  <text x="930" y="273" fill="#8b949e" font-size="8">~300 bytes/user · TTL 10 min · cache-aside</text>
+
+  <!-- CDN -->
+  <polygon points="1340" y="133" />
+  <polygon points="1300,150 1370,133 1440,150 1440,195 1370,212 1300,195" fill="#1f1a10" stroke="#FF9800" stroke-width="2"/>
+  <text x="1370" y="168" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">CDN</text>
+  <text x="1370" y="181" text-anchor="middle" fill="#8b949e" font-size="8">CloudFront · 24hr TTL</text>
+  <text x="1370" y="194" text-anchor="middle" fill="#81c784" font-size="7">request collapsing</text>
+
+  <!-- S3 (top-right, connected to CDN) -->
+  <g transform="translate(1540, 143)">
+    <rect x="0" y="10" width="120" height="35" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <ellipse cx="60" cy="10" rx="60" ry="10" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <path d="M 0,45 A 60,10 0 0,0 120,45" fill="none" stroke="#8E24AA" stroke-width="2"/>
+    <text x="60" y="30" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">S3</text>
+    <text x="60" y="42" text-anchor="middle" fill="#8b949e" font-size="7">Thumbnails (multi-size)</text>
+  </g>
+
+  <!-- READ ARROWS -->
+  <!-- Client → Gateway -->
+  <line x1="150" y1="175" x2="238" y2="172" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)"/>
+  <text x="185" y="166" fill="#42a5f5" font-size="7" font-style="italic">R1: GET /feed</text>
+
+  <!-- Gateway → Feed Service -->
+  <line x1="380" y1="170" x2="458" y2="170" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)"/>
+  <text x="410" y="163" fill="#42a5f5" font-size="7" font-style="italic">R2: route</text>
+
+  <!-- Feed Service → Redis Feed -->
+  <line x1="610" y1="170" x2="718" y2="170" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)"/>
+  <text x="650" y="163" fill="#42a5f5" font-size="7" font-style="italic">R3: ZREVRANGE</text>
+
+  <!-- Feed Service → Redis Prefs -->
+  <line x1="610" y1="195" x2="718" y2="245" stroke="#42a5f5" stroke-width="1.5" marker-end="url(#aB)"/>
+  <text x="645" y="225" fill="#42a5f5" font-size="7" font-style="italic">R4: GET prefs</text>
+
+  <!-- Client → CDN (thumbnails) -->
+  <line x1="100" y1="150" x2="100" y2="130" stroke="#42a5f5" stroke-width="1.5" fill="none"/>
+  <path d="M 100,130 L 1298,145" stroke="#42a5f5" stroke-width="1.5" marker-end="url(#aB)" fill="none"/>
+  <text x="680" y="125" fill="#42a5f5" font-size="7" font-style="italic">R5: fetch thumbnails</text>
+
+  <!-- CDN → S3 (origin pull) -->
+  <line x1="1440" y1="172" x2="1538" y2="172" stroke="#FF9800" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#aO)"/>
+  <text x="1475" y="165" fill="#FF9800" font-size="7" font-style="italic">origin pull</text>
+
+  <!-- ================================================================ -->
+  <!-- SEARCH PLANE                                                     -->
+  <!-- ================================================================ -->
+
+  <!-- Search Service -->
+  <rect x="460" y="310" width="150" height="50" rx="6" fill="#0f1f1a" stroke="#26A69A" stroke-width="2"/>
+  <line x1="470" y1="323" x2="488" y2="323" stroke="#26A69A" stroke-width="1.5" opacity="0.5"/>
+  <line x1="470" y1="328" x2="488" y2="328" stroke="#26A69A" stroke-width="1.5" opacity="0.5"/>
+  <line x1="470" y1="333" x2="488" y2="333" stroke="#26A69A" stroke-width="1.5" opacity="0.5"/>
+  <text x="535" y="335" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Search Service</text>
+  <text x="535" y="350" text-anchor="middle" fill="#8b949e" font-size="8">GET /search?q=...&amp;region=IN</text>
+
+  <!-- Elasticsearch -->
+  <g transform="translate(720, 305)">
+    <rect x="0" y="10" width="150" height="40" fill="#0f1a1f" stroke="#26A69A" stroke-width="2"/>
+    <ellipse cx="75" cy="10" rx="75" ry="10" fill="#0f1a1f" stroke="#26A69A" stroke-width="2"/>
+    <path d="M 0,50 A 75,10 0 0,0 150,50" fill="none" stroke="#26A69A" stroke-width="2"/>
+    <text x="75" y="30" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Elasticsearch</text>
+    <text x="75" y="44" text-anchor="middle" fill="#8b949e" font-size="8">inverted index · full-text</text>
+  </g>
+
+  <!-- ES detail box -->
+  <rect x="920" y="305" width="235" height="55" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <line x1="870" y1="335" x2="920" y2="335" stroke="#30363d" stroke-width="1"/>
+  <text x="930" y="322" fill="#26A69A" font-size="9" font-weight="bold">Search Index</text>
+  <text x="930" y="337" fill="#c9d1d9" font-size="8">fields: title, summary, body, region, category</text>
+  <text x="930" y="352" fill="#8b949e" font-size="8">Derived view via CDC consumer group B · 1–5s lag</text>
+
+  <!-- SEARCH ARROWS -->
+  <!-- Gateway → Search Service -->
+  <path d="M 310,212 L 310,335 L 458,335" stroke="#26A69A" stroke-width="1.5" marker-end="url(#aTeal)" fill="none"/>
+  <text x="320" y="280" fill="#26A69A" font-size="7" font-style="italic">S1: route /search</text>
+
+  <!-- Search Service → Elasticsearch -->
+  <line x1="610" y1="335" x2="718" y2="335" stroke="#26A69A" stroke-width="2" marker-end="url(#aTeal)"/>
+  <text x="655" y="328" fill="#26A69A" font-size="7" font-style="italic">S2: query</text>
+
+  <!-- ================================================================ -->
+  <!-- CDC PLANE                                                        -->
+  <!-- ================================================================ -->
+
+  <!-- Kafka -->
+  <polygon points="490,420 580,400 670,420 660,455 500,455" fill="#0f1a1f" stroke="#00ACC1" stroke-width="2"/>
+  <text x="580" y="430" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Kafka</text>
+  <text x="580" y="445" text-anchor="middle" fill="#8b949e" font-size="8">topic: article-events · 7-day retention</text>
+
+  <!-- Feed Gen Worker -->
+  <rect x="770" y="395" width="155" height="38" rx="6" fill="#150f20" stroke="#ab47bc" stroke-width="2" stroke-dasharray="6,3"/>
+  <circle cx="788" cy="414" r="6" fill="none" stroke="#ab47bc" stroke-width="1.2"/><circle cx="788" cy="414" r="2.5" fill="#ab47bc"/>
+  <text x="855" y="411" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">Feed Gen Worker</text>
+  <text x="855" y="425" text-anchor="middle" fill="#8b949e" font-size="7">Consumer Group A → Redis</text>
+
+  <!-- ES Index Worker -->
+  <rect x="770" y="440" width="155" height="38" rx="6" fill="#0f1a1f" stroke="#26A69A" stroke-width="2" stroke-dasharray="6,3"/>
+  <circle cx="788" cy="459" r="6" fill="none" stroke="#26A69A" stroke-width="1.2"/><circle cx="788" cy="459" r="2.5" fill="#26A69A"/>
+  <text x="855" y="456" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">ES Index Worker</text>
+  <text x="855" y="470" text-anchor="middle" fill="#8b949e" font-size="7">Consumer Group B → Elasticsearch</text>
+
+  <!-- CDC ARROWS -->
+  <!-- Kafka → Feed Gen Worker -->
+  <line x1="670" y1="420" x2="768" y2="414" stroke="#ab47bc" stroke-width="2" marker-end="url(#aP)"/>
+  <text x="710" y="410" fill="#ab47bc" font-size="7" font-style="italic">C2: consume (A)</text>
+
+  <!-- Kafka → ES Index Worker -->
+  <line x1="670" y1="440" x2="768" y2="459" stroke="#26A69A" stroke-width="2" marker-end="url(#aTeal)"/>
+  <text x="710" y="457" fill="#26A69A" font-size="7" font-style="italic">C3: consume (B)</text>
+
+  <!-- Feed Gen Worker → Redis Feed Cache (goes up) -->
+  <path d="M 925,410 L 960,410 L 960,200 L 902,185" stroke="#ab47bc" stroke-width="2" marker-end="url(#aP)" fill="none"/>
+  <text x="968" y="300" fill="#ab47bc" font-size="7" font-style="italic">C4: ZADD feed:{region}</text>
+
+  <!-- ES Index Worker → Elasticsearch (goes up) -->
+  <path d="M 925,459 L 950,459 L 950,355 L 872,348" stroke="#26A69A" stroke-width="1.5" marker-end="url(#aTeal)" fill="none"/>
+  <text x="940" y="395" fill="#26A69A" font-size="7" font-style="italic">C5: index doc</text>
+
+  <!-- ================================================================ -->
+  <!-- WRITE PLANE                                                      -->
+  <!-- ================================================================ -->
+
+  <!-- Publishers -->
+  <rect x="50" y="560" width="130" height="50" rx="6" fill="#1a1a12" stroke="#FF9800" stroke-width="2"/>
+  <text x="115" y="583" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Publishers</text>
+  <text x="115" y="598" text-anchor="middle" fill="#8b949e" font-size="8">RSS / Websites</text>
+
+  <!-- Webhook Service -->
+  <rect x="250" y="510" width="145" height="45" rx="6" fill="#131f13" stroke="#4CAF50" stroke-width="2"/>
+  <line x1="260" y1="523" x2="278" y2="523" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <line x1="260" y1="528" x2="278" y2="528" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <line x1="260" y1="533" x2="278" y2="533" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <text x="323" y="533" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">Webhook Service</text>
+  <text x="323" y="547" text-anchor="middle" fill="#8b949e" font-size="7">POST /webhooks/article</text>
+
+  <!-- Data Collectors grouped -->
+  <rect x="230" y="610" width="220" height="160" rx="8" fill="none" stroke="#4CAF50" stroke-width="1" stroke-dasharray="8,4" opacity="0.3"/>
+  <text x="340" y="628" text-anchor="middle" fill="#4CAF50" font-size="8" opacity="0.5">Data Collectors</text>
+
+  <rect x="245" y="635" width="190" height="28" rx="4" fill="#131f13" stroke="#4CAF50" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <circle cx="258" cy="649" r="5" fill="none" stroke="#4CAF50" stroke-width="1.2"/><circle cx="258" cy="649" r="2" fill="#4CAF50"/>
+  <text x="348" y="653" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">High-Pri RSS Poll · 5–10 min</text>
+
+  <rect x="245" y="668" width="190" height="28" rx="4" fill="#131f13" stroke="#4CAF50" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <circle cx="258" cy="682" r="5" fill="none" stroke="#4CAF50" stroke-width="1.2"/><circle cx="258" cy="682" r="2" fill="#4CAF50"/>
+  <text x="348" y="686" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">Mid-Pri RSS Poll · 30 min</text>
+
+  <rect x="245" y="701" width="190" height="28" rx="4" fill="#131f13" stroke="#4CAF50" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <circle cx="258" cy="715" r="5" fill="none" stroke="#4CAF50" stroke-width="1.2"/><circle cx="258" cy="715" r="2" fill="#4CAF50"/>
+  <text x="348" y="719" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">Low-Pri RSS Poll · 2–3 hrs</text>
+
+  <rect x="245" y="734" width="190" height="28" rx="4" fill="#131f13" stroke="#4CAF50" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <circle cx="258" cy="748" r="5" fill="none" stroke="#4CAF50" stroke-width="1.2"/><circle cx="258" cy="748" r="2" fill="#4CAF50"/>
+  <text x="348" y="752" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">Web Scraper · fallback</text>
+
+  <!-- Ingestion Service -->
+  <rect x="540" y="600" width="155" height="65" rx="6" fill="#131f13" stroke="#4CAF50" stroke-width="2"/>
+  <line x1="550" y1="613" x2="568" y2="613" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <line x1="550" y1="618" x2="568" y2="618" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <line x1="550" y1="623" x2="568" y2="623" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <text x="618" y="630" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Ingestion Service</text>
+  <text x="618" y="645" text-anchor="middle" fill="#8b949e" font-size="8">dedup · enrich · categorize</text>
+  <text x="618" y="658" text-anchor="middle" fill="#8b949e" font-size="8">thumbnail extract · write</text>
+
+  <!-- Bloom Filter -->
+  <polygon points="810,630 880,600 950,630 880,660" fill="#1f1018" stroke="#d81b60" stroke-width="2"/>
+  <text x="880" y="627" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">Bloom</text>
+  <text x="880" y="641" text-anchor="middle" fill="#8b949e" font-size="7">content dedup</text>
+
+  <!-- Bloom detail box -->
+  <rect x="970" y="600" width="210" height="55" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <line x1="950" y1="630" x2="970" y2="630" stroke="#30363d" stroke-width="1"/>
+  <text x="980" y="617" fill="#d81b60" font-size="9" font-weight="bold">BF.EXISTS content_dedup {sha256}</text>
+  <text x="980" y="632" fill="#8b949e" font-size="8">~36M articles/yr × 10 bits = ~45 MB</text>
+  <text x="980" y="647" fill="#8b949e" font-size="8">FP → safe fallthrough to UNIQUE idx</text>
+
+  <!-- Postgres -->
+  <g transform="translate(790, 700)">
+    <rect x="0" y="12" width="150" height="50" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <ellipse cx="75" cy="12" rx="75" ry="12" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <path d="M 0,62 A 75,12 0 0,0 150,62" fill="none" stroke="#8E24AA" stroke-width="2"/>
+    <text x="75" y="35" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">PostgreSQL</text>
+    <text x="75" y="48" text-anchor="middle" fill="#8b949e" font-size="8">Source of Truth</text>
+    <text x="75" y="60" text-anchor="middle" fill="#8b949e" font-size="7">articles · publishers · users</text>
+  </g>
+
+  <!-- Postgres detail box -->
+  <rect x="970" y="700" width="250" height="85" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <line x1="940" y1="740" x2="970" y2="740" stroke="#30363d" stroke-width="1"/>
+  <text x="980" y="717" fill="#8E24AA" font-size="9" font-weight="bold">Articles Table</text>
+  <text x="980" y="731" fill="#c9d1d9" font-size="8" font-family="monospace">id: ULID (PK) · content_hash UNIQUE</text>
+  <text x="980" y="744" fill="#c9d1d9" font-size="8" font-family="monospace">title, summary, url, thumbnail_url, body</text>
+  <text x="980" y="757" fill="#c9d1d9" font-size="8" font-family="monospace">region, category, publish_date, publisher_id</text>
+  <text x="980" y="772" fill="#8b949e" font-size="8">IDX: (region, id DESC) · INSERT ON CONFLICT DO NOTHING</text>
+
+  <!-- WRITE ARROWS -->
+  <!-- Publishers → Webhook (push) -->
+  <path d="M 115,560 L 115,533 L 248,533" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)" fill="none"/>
+  <text x="160" y="526" fill="#4CAF50" font-size="7" font-style="italic">W1: POST webhook</text>
+
+  <!-- Publishers → Collectors (pull) -->
+  <line x1="180" y1="590" x2="243" y2="650" stroke="#4CAF50" stroke-width="1.5" marker-end="url(#aG)"/>
+  <text x="193" y="615" fill="#4CAF50" font-size="7" font-style="italic">W2: poll RSS</text>
+  <line x1="180" y1="600" x2="243" y2="715" stroke="#4CAF50" stroke-width="1.2" marker-end="url(#aG)"/>
+  <line x1="180" y1="605" x2="243" y2="748" stroke="#4CAF50" stroke-width="1.2" marker-end="url(#aG)"/>
+
+  <!-- Webhook → Ingestion Service -->
+  <line x1="395" y1="533" x2="538" y2="615" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)"/>
+  <text x="445" y="565" fill="#4CAF50" font-size="7" font-style="italic">W3: raw article</text>
+
+  <!-- Collectors → Ingestion Service -->
+  <line x1="450" y1="690" x2="538" y2="650" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)"/>
+  <text x="475" y="680" fill="#4CAF50" font-size="7" font-style="italic">W4: raw article</text>
+
+  <!-- Ingestion → Bloom -->
+  <line x1="695" y1="630" x2="808" y2="630" stroke="#d81b60" stroke-width="2" marker-end="url(#aR)"/>
+  <text x="740" y="623" fill="#d81b60" font-size="7" font-style="italic">W5: BF.EXISTS</text>
+
+  <!-- Ingestion → Postgres -->
+  <path d="M 695,655 L 740,655 L 740,740 L 788,740" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)" fill="none"/>
+  <text x="748" y="700" fill="#4CAF50" font-size="7" font-style="italic">W6: INSERT if new</text>
+
+  <!-- Ingestion → S3 (thumbnails) -->
+  <path d="M 695,615 L 1500,615 L 1500,530 L 1600,530 L 1600,200" stroke="#4CAF50" stroke-width="1.5" marker-end="url(#aG)" fill="none"/>
+  <text x="1505" y="400" fill="#4CAF50" font-size="7" font-style="italic">W7: upload thumbnails</text>
+
+  <!-- Postgres → Kafka (CDC: WAL) -->
+  <path d="M 865,700 L 865,680 L 620,680 L 620,457" stroke="#ab47bc" stroke-width="2" marker-end="url(#aP)" fill="none"/>
+  <text x="740" y="690" fill="#ab47bc" font-size="7" font-style="italic">C1: Debezium reads WAL</text>
+
+  <!-- Feed Service → Postgres (fallback - dashed) -->
+  <path d="M 460,200 L 440,200 L 440,740 L 788,740" stroke="#FF9800" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#aO)" fill="none"/>
+  <text x="420" y="460" fill="#FF9800" font-size="7" font-style="italic" transform="rotate(90,420,460)">R7: fallback on cache miss</text>
+
+  <!-- ================================================================ -->
+  <!-- BOTTOM PANEL                                                     -->
+  <!-- ================================================================ -->
+  <rect x="20" y="810" width="1710" height="375" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+
+  <text x="40" y="835" fill="#fff" font-size="11" font-weight="bold">Key Decisions</text>
+  <text x="40" y="855" fill="#c9d1d9" font-size="8">① <tspan fill="#F9A825">Ingestion Service as single write gateway</tspan> — pollers, webhooks, scraper all funnel through one service. Owns dedup, enrichment, categorization, thumbnail extract, DB write.</text>
+  <text x="40" y="870" fill="#c9d1d9" font-size="8">② <tspan fill="#d81b60">Two-layer dedup: Bloom → UNIQUE index</tspan> — BF.EXISTS rejects 99% of duplicates without touching DB. False positives safely fall through to INSERT ON CONFLICT DO NOTHING.</text>
+  <text x="40" y="885" fill="#c9d1d9" font-size="8">③ <tspan fill="#ab47bc">CDC over dual-write</tspan> — Postgres WAL → Debezium → Kafka. Single source of truth. 7-day Kafka retention enables crash replay. No DB/cache inconsistency.</text>
+  <text x="40" y="900" fill="#c9d1d9" font-size="8">④ <tspan fill="#00ACC1">Kafka fan-out via consumer groups</tspan> — same topic, two independent groups: Feed Gen Worker (→ Redis) and ES Index Worker (→ Elasticsearch). Zero coupling.</text>
+  <text x="40" y="915" fill="#c9d1d9" font-size="8">⑤ <tspan fill="#F9A825">One sorted set per region, in-memory category filter</tspan> — avoids 500+ composite keys (20 regions × 25 categories). Filter adds ~2ms on 1K articles.</text>
+  <text x="40" y="930" fill="#c9d1d9" font-size="8">⑥ <tspan fill="#F9A825">ULID article IDs as cursor</tspan> — monotonic → WHERE id &lt; cursor ORDER BY id DESC LIMIT 20. No timestamp collisions. Deleted cursor still works (boundary comparison).</text>
+  <text x="40" y="945" fill="#c9d1d9" font-size="8">⑦ <tspan fill="#F9A825">Region from IP, prefs from cache</tspan> — Feed Service stays stateless. Region in query param (GeoIP on client), user prefs in Redis (cache-aside, TTL 10 min).</text>
+  <text x="40" y="960" fill="#c9d1d9" font-size="8">⑧ <tspan fill="#26A69A">Postgres stores content_body for search</tspan> — not sent to client. CDC propagates to Elasticsearch for full-text indexing. Feed cache JSON excludes body.</text>
+
+  <line x1="40" y1="975" x2="1710" y2="975" stroke="#30363d" stroke-width="0.5"/>
+
+  <text x="40" y="995" fill="#fff" font-size="11" font-weight="bold">Scalability (10M concurrent spike per region)</text>
+  <text x="40" y="1015" fill="#c9d1d9" font-size="8"><tspan fill="#81c784" font-weight="bold">Cloud LB:</tspan> managed auto-scale (ALB/NLB) · <tspan fill="#81c784" font-weight="bold">API Gateway:</tspan> 100–200 stateless instances · <tspan fill="#81c784" font-weight="bold">Feed Service:</tspan> ~100 stateless instances</text>
+  <text x="40" y="1030" fill="#c9d1d9" font-size="8"><tspan fill="#81c784" font-weight="bold">Redis Feed:</tspan> master + ~100 read replicas/region (100K req/s each) · <tspan fill="#81c784" font-weight="bold">CDN:</tspan> edge cache + request collapsing → S3 sees ~20 req while CDN serves ~10M</text>
+  <text x="40" y="1045" fill="#c9d1d9" font-size="8"><tspan fill="#81c784" font-weight="bold">Postgres:</tspan> near-zero spike load (CDC feeds Redis; DB = write-only + rare fallback) · <tspan fill="#81c784" font-weight="bold">Ingestion:</tspan> 2–3 instances (write volume unchanged during user spike)</text>
+
+  <line x1="40" y1="1060" x2="1710" y2="1060" stroke="#30363d" stroke-width="0.5"/>
+
+  <text x="40" y="1080" fill="#fff" font-size="11" font-weight="bold">Technology Choices</text>
+  <text x="40" y="1100" fill="#c9d1d9" font-size="8"><tspan fill="#8E24AA">Postgres</tspan> over Cassandra: ~1 write/sec, need UNIQUE constraint, ACID. 35 GB/yr. No sharding needed.</text>
+  <text x="40" y="1115" fill="#c9d1d9" font-size="8"><tspan fill="#F9A825">Redis sorted sets</tspan> over Memcached: need ZREVRANGE for pagination + ZREMRANGEBYRANK for pruning. Memcached = flat strings only.</text>
+  <text x="40" y="1130" fill="#c9d1d9" font-size="8"><tspan fill="#00ACC1">Debezium + Kafka</tspan> over app-level dual-write: WAL-based guarantee (every committed row → event) + 7-day replay for crash recovery.</text>
+  <text x="40" y="1145" fill="#c9d1d9" font-size="8"><tspan fill="#d81b60">Redis Bloom (centralized)</tspan> over in-process: shared across scaled Ingestion Service instances. Workers stay stateless.</text>
+
+  <line x1="40" y1="1157" x2="1710" y2="1157" stroke="#30363d" stroke-width="0.5"/>
+
+  <text x="40" y="1175" fill="#fff" font-size="11" font-weight="bold">Design Evolution</text>
+  <text x="40" y="1183" fill="#ef5350" font-size="8">V0: Direct Postgres queries. Dies at 50K+ concurrent reads.</text>
+  <text x="530" y="1183" fill="#F9A825" font-size="8">V1: Added CDC → Redis sorted sets. All reads hit cache.</text>
+  <text x="1020" y="1183" fill="#81c784" font-size="8">V2 (final): + Ingestion Service, Bloom, user prefs, Elasticsearch.</text>
+
+</svg>
+</body>
+</html>
