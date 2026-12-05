@@ -160,6 +160,12 @@ The **`crawled-pages` output topic** is the extensibility hook: any number of do
 
 **Worst case race:** Lua serializes; one `GO`. Pathological double-`GO` = two requests in one second = minor violation, self-correcting.
 
+**Why bloom dedup needs NO Lua but politeness does [ADDED from revision session] — the single-op vs read-decide-write test:**
+- **Bloom filter** is a *single native atomic command* (`BF.ADD` = check-and-set fused into one op). There's no decision in the middle, so nothing to make atomic — Redis does it in one shot. AND a race is harmless (double-crawl caught by content dedup). So no Lua, on both counts.
+- **Politeness** is a *read → decide → conditional write*: read `last_crawl_time`, compare `now - last >= delay`, and write the new timestamp only if the decision passes. No single native command expresses "read this, compare to now-minus-delay, conditionally overwrite." A plain `GET` then `SET` leaves a race window (two workers both read "2s ago," both decide GO, both write). Lua fuses the three steps into one indivisible unit.
+- **The generalizable diagnostic:** *If the logic is a single native command → already atomic, do nothing. If it's "read a value, decide based on it, conditionally write" → you need Lua (or a lock) to fuse the steps.* Layered on top: even when you could make it atomic, only bother if the race actually causes harm. Bloom race = wasted fetch (don't bother); politeness race = IP ban (worth it). Politeness earns Lua twice — structurally (multi-step) and by consequence (the race hurts).
+- **Thought experiment that clarifies it:** if Redis offered a magic `POLITE_CHECK domain delay` native command doing the read-compare-conditional-write in one op, you'd drop the Lua and use it — exactly like `BF.ADD`. Lua isn't magic; it's how you *manufacture* a single atomic op when no built-in covers your multi-step logic.
+
 **Per-domain crawl-delay [ADDED — resolves PD-5]:** Store delay in the same key:
 ```
 politeness:{domain} → { last_crawl_time, crawl_delay }
@@ -171,6 +177,12 @@ politeness:{domain} → { last_crawl_time, crawl_delay }
 ### 3.3 URL Dedup: Bloom Filter, sharded by domain
 
 **Sizing:** ~10 bits/element @ 1% FP. 1B → ~1.25 GB; 10B → ~12.5 GB; 1T → ~1.25 TB (distribute).
+
+**Two parameters — don't conflate them [ADDED from revision session]:**
+- **~10 bits per element** = total *storage* allocated per item (size of the bit array ÷ number of elements). This is the number that gives the ~1% false-positive rate. The 1.25 GB figure for 1B URLs already accounts for the entire bit array.
+- **k ≈ 7 hash functions** = how many bits each element *flips* on insert (and checks on lookup). For a 1% FP rate the optimal k is ~7.
+- **Common mistake:** multiplying storage by k ("10 bits × 3 hashes"). Wrong — the 10 bits/element is the *whole* array; k just says how many of those bits each element touches. 1B URLs = 1.25 GB flat, not × k.
+- Lookup logic: set all k bits on insert; on lookup, all k set → "probably seen," any one unset → "definitely not seen" (the no-false-negative guarantee).
 
 **Shard by `hash(domain)`:** URLs from a domain hit the same shard — dedup + politeness metadata co-located.
 
@@ -192,6 +204,13 @@ politeness:{domain} → { last_crawl_time, crawl_delay }
 **SimHash (near-dup):** Same article + different ads/timestamps → different SHA-256 but similar SimHash. Hamming distance < k → near-dup. [general] Naming it is a strong signal.
 
 **Boilerplate stripping [ADDED]:** Strip nav/ads/footer (readability heuristic) before SimHash so the fingerprint reflects the article, not the chrome. SHA-256 runs on raw body; SimHash on stripped content.
+
+**Two-tier storage of content hashes [ADDED from revision session]:** Same bloom-plus-durable pattern as URL dedup. A **bloom filter of content hashes** gives the fast "seen this content?" check on the hot path; the **Cassandra `content_hash → canonical_url` table** is the durable source of truth (and maps a duplicate URL to the already-stored canonical copy). Bloom keeps it fast; Cassandra keeps it rebuildable.
+
+**Layered dedup defense — the key correctness insight [ADDED from revision session]:** URL dedup and content dedup play *different roles*, and this is why losing the bloom filter is survivable (see §3.3 persistence):
+- **URL dedup (bloom) = an optimization.** Its job is to avoid *wasted fetches*. If it's lost/stale, some already-crawled URLs slip back into the frontier.
+- **Content dedup (SHA-256 hash) = the correctness backstop.** When a worker actually crawls one of those slipped-through URLs and computes the content hash, the content-dedup check catches it ("already stored this exact content → skip the store").
+- **The consequence:** losing the URL bloom filter costs you *one redundant fetch per slipped URL* (a performance hiccup) but **never a correctness failure** — you never double-store, never corrupt. The optimization degrades; correctness is guaranteed by the lower layer. This is the general shape: fast-but-lossy optimization in front, slow-but-authoritative correctness guarantee behind.
 
 ---
 
@@ -241,7 +260,15 @@ PRIMARY KEY ((domain, crawl_day), last_crawl_time DESC, url)
 
 **Eventual consistency:** stale read → one redundant fetch → content dedup absorbs it. Consistency need = cost of stale read, not size.
 
-**Why not Postgres:** 16K–100K writes/sec > single primary; Cassandra LSM handles it.
+**Partition vs shard — the vocabulary, cleared up [ADDED from revision session]:**
+- **Partition** = the *logical* grouping of rows that share a partition key (all `(nytimes.com, 2026-09-29)` rows form one partition — stored, sorted, TTL'd together). You design this.
+- **Shard** = the *physical* placement of a slice of data on one node. In Cassandra you don't choose it directly.
+- **The link:** Cassandra hashes the partition key → the hash maps to a node on the ring → that's the shard. So **partition key → hash → shard**. You pick a good partition key; sharding follows automatically. The words blur in Cassandra precisely because the partition key drives both; the precise distinction is logical-grouping (partition) vs physical-placement (shard).
+
+**Why not Postgres — and why this is a sharding story, not just a write-rate story [ADDED from revision session]:**
+- **Write rate:** 16K–100K writes/sec exceeds a single Postgres primary (~10–50K/sec).
+- **The deeper reason — sharding model:** Postgres was born single-machine. Its "table partitioning" only splits a table *within one server* (for query/retention management) — it does **not** spread data across machines. Real cross-machine sharding in Postgres is **manual** (app-level routing: "users A–M → server 1") or an add-on (Citus). Cassandra was born distributed: partition key → hash → automatic placement across nodes, with auto-rebalancing when you add nodes.
+- **The one-line interview rebuttal to "why not Postgres with partitioning?":** *Postgres partitioning is within a single machine and doesn't scale writes across servers; our bottleneck is write throughput beyond one primary, and scaling Postgres means building manual sharding yourself. Cassandra shards automatically from the partition key — the right tool for automatic horizontal write-scaling.*
 
 ---
 
@@ -323,6 +350,19 @@ Geo-targeted content + latency.
 **PT-4 — DNS as bottleneck.** Off radar until raised. Rule: walk per-request lifecycle (DNS+TCP+TLS+fetch+parse+store) × throughput to find hidden bottlenecks.
 
 **PT-5 — Requirements/capacity discipline [ADDED].** Session jumped to architecture before FRs/NFRs and numbers. In a real interview, spend the first 5–8 min there — it frames everything and is scored.
+
+**PT-6 — Bloom filter parameters [ADDED from revision session].** Conflated "bits per element" (storage, ~10) with "number of hash functions" (~7), nearly multiplying storage by k. Lock in: 10 bits/element *is* the whole array; k is just how many bits each element touches. 1B URLs = 1.25 GB flat.
+
+**PT-7 — Partition vs shard vocabulary [ADDED from revision session].** Got confused whether we were discussing partitioning or sharding. Lock in: partition = logical grouping (you design it); shard = physical node placement (Cassandra derives it via hash of the partition key). partition key → hash → shard.
+
+---
+
+### Revision-session recall scorecard (active-recall pass, not first teaching)
+Done fully from memory, correctly and unprompted: the crawl loop + dedup-before-enqueue; the hash(URL) frontier vs domain-keyed bloom/politeness distinction *with the skew justification*; why politeness must be centralized once the frontier is URL-hashed; the S3/Cassandra storage split with size reasoning; `(domain, crawl_day)` PK and its purpose; SHA-256 vs SimHash and why SHA-256 alone fails; the content-hash backstop as source of truth; pre-signed S3 PUT, depth limiting, DLQ.
+
+Needed correction (now folded into the notes above): bloom bits-vs-hash-functions (PT-6); Kafka phrasing ("1 partition → 1 consumer *within a group*," not "1 partition = 1 consumer group"); robots.txt is itself cached (Redis 24h TTL) and supplies the per-domain `crawl_delay`; partition vs shard vocabulary (PT-7).
+
+**Overall:** the structural *reasoning* (why each key, why centralized politeness, why SimHash, why the layered defense) is now rebuildable from scratch, not memorized — which was the stated goal. Remaining gaps are precision/vocabulary, not conceptual.
 
 ---
 

@@ -54,6 +54,8 @@ Output topic "crawled-pages": { url, content_hash, s3_path } → indexer/ranking
 - Check **before enqueuing**. Shard by `hash(domain)`.
 - No false negatives; false positives → skip unseen URL → harmless.
 - **[+]** Rebuildable from Cassandra `url_metadata` on node loss; snapshot to disk.
+- **[+] Two params, don't conflate:** ~10 bits/element = total storage (gives 1% FP); ~7 hash functions = bits each element flips. Don't multiply storage × k. 1B = 1.25 GB flat, not × 7.
+- **[+] Layered defense:** bloom = optimization (avoids wasted fetch); content hash = correctness backstop. Lose the bloom → redundant fetches, never double-store.
 
 ### Frontier — Kafka
 - Partition by **URL hash** (even). NOT domain (skew: nytimes 10M vs blog 50).
@@ -63,6 +65,7 @@ Output topic "crawled-pages": { url, content_hash, s3_path } → indexer/ranking
 - `politeness:{domain}` → { last_crawl_time, crawl_delay }. Lua: read → compare → SET, atomic.
 - Lua not lock: no external work in critical section.
 - **[+]** `crawl_delay` stored in same key, populated from robots.txt parse; default 1s.
+- **[+] Why Lua here but not for bloom:** bloom = single native atomic op (`BF.ADD`) AND harmless race → no Lua. Politeness = read→decide→conditional-write (no single native command) AND harmful race (IP ban) → needs Lua. Diagnostic: *single native op → already atomic; read-decide-write → needs Lua/lock.* If Redis had a native `POLITE_CHECK`, you'd drop Lua.
 
 ### Robots.txt — Redis, 24h TTL
 - Check at **crawl time** (can change). Disallow → `blocked_by_robots`, no re-enqueue.
@@ -88,6 +91,8 @@ PRIMARY KEY ((domain, crawl_day), last_crawl_time DESC, url)
 ```
 - Compound PK prevents oversized partitions; time-bucket → bounded cron scans.
 - Eventual consistency fine (stale read = redundant fetch). 16K–100K writes/sec → LSM.
+- **[+] Partition vs shard:** partition = logical grouping (you design the PK); shard = physical node placement (Cassandra derives it). **partition key → hash → shard.**
+- **[+] Why not Postgres (sharding, not just write rate):** Postgres "partitioning" is *within one machine*; real cross-machine sharding is manual (app-level) or Citus. Cassandra shards automatically from the PK + auto-rebalances. Crawler needs automatic horizontal write-scaling → Cassandra.
 
 ### Raw Content — S3
 - Write once, read occasionally. gzip ~10×. **[+]** key by content hash `{hash[0:2]}/{hash}`.
@@ -110,15 +115,19 @@ Cassandra (schedule) → 5-min cron (scans (domain, current_bucket) only) → Ka
 
 **URL-hash partition, not domain** → domain = skew (nytimes drowns a worker); URL hash = even; politeness → centralized Redis.
 
-**Lua, not lock** → whole op stays in Redis, no external work; atomic via single-thread. Lock only when critical section leaves Redis.
+**Lua, not lock** → whole op stays in Redis, no external work; atomic via single-thread. Lock only when critical section leaves Redis. **Bloom needs neither** → single native atomic op (`BF.ADD`) + harmless race. Diagnostic: single native op = already atomic; read-decide-write = needs Lua.
 
-**(domain, crawl_day) PK** → domain alone = 2GB partition (max ~100MB); time-bucket splits it + enables bounded cron scan.
+**(domain, crawl_day) PK** → domain alone = 2GB partition (max ~100MB); time-bucket splits it + enables bounded cron scan. (partition = logical group → hash → shard = physical node.)
+
+**Cassandra over Postgres** → write rate exceeds one primary AND Postgres sharding is manual while Cassandra's is automatic from the PK.
 
 **Eventual consistency** → stale read = one redundant fetch, content dedup absorbs it. Need = cost of stale read, not size.
 
 **Cassandra + cron, not SQS timeout** → queue = ready NOW; Cassandra = future schedule; timeout is for retry.
 
 **SHA-256 + SimHash** → SHA-256 exact only; SimHash catches same-article-different-chrome near-dups.
+
+**Layered dedup defense** → URL bloom = optimization (avoid wasted fetch); content hash = correctness backstop (never double-store). Losing the bloom degrades performance, not correctness.
 
 ---
 
@@ -168,3 +177,11 @@ Cassandra (schedule) → 5-min cron (scans (domain, current_bucket) only) → Ka
 ⚠️ **Unbounded cron scan** → Cassandra queries must be partition-bounded; time-bucket enables it.
 ⚠️ **DNS not on radar** → walk per-request lifecycle × throughput to find fixed-cost bottlenecks.
 ⚠️ **[+] Skipped requirements/capacity up front** → spend first 5–8 min there; it frames every decision and is scored.
+
+### From the recall session (precision gaps, not conceptual)
+⚠️ **Bloom: bits/element vs hash functions** → ~10 bits = storage; ~7 = hashes. Don't multiply. 1B = 1.25 GB flat.
+⚠️ **Kafka phrasing** → "1 partition → 1 consumer *within a group*" (a group has many consumers; many groups each read all partitions). NOT "1 partition = 1 consumer group."
+⚠️ **robots.txt itself is cached** → Redis 24h TTL; it supplies the per-domain `crawl_delay` the politeness Lua uses.
+⚠️ **partition vs shard** → partition = logical group you design; shard = physical placement Cassandra derives. partition key → hash → shard.
+
+**Recall verdict:** structural reasoning (why each key, why centralized politeness, why SimHash, layered defense) now rebuildable from memory — the stated goal. Remaining gaps are vocabulary/precision only.

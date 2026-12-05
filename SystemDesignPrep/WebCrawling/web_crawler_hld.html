@@ -4,355 +4,257 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background: #0c0e14; color: #e0e0e0; padding: 36px 28px; min-height: 100vh;
-  }
-  .page-header { text-align: center; margin-bottom: 24px; }
-  .page-header h1 { font-size: 24px; font-weight: 700; color: #fff; letter-spacing: -0.5px; margin-bottom: 4px; }
-  .page-header p { font-size: 11px; color: #555; line-height: 1.5; }
-  .canvas { max-width: 1220px; margin: 0 auto; display: flex; flex-direction: column; gap: 0; }
-  .row { display: flex; align-items: stretch; gap: 0; }
-  .row-center { justify-content: center; }
-
-  /* Arrows */
-  .arrow-v { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 0; gap: 1px; }
-  .arrow-v .av-line { width: 2px; height: 20px; background: #2a2a3a; }
-  .arrow-v .av-head { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid #2a2a3a; }
-  .arrow-v .av-label { font-size: 9px; color: #555; text-align: center; max-width: 160px; line-height: 1.3; }
-  .arrow-h { display: flex; align-items: center; padding: 0 6px; gap: 1px; flex-shrink: 0; }
-  .arrow-h .ah-line { height: 2px; width: 20px; background: #2a2a3a; }
-  .arrow-h .ah-head { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid #2a2a3a; }
-
-  /* Component boxes */
-  .comp { border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; position: relative; }
-  .comp .c-eyebrow { font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
-  .comp .c-name { font-size: 13px; font-weight: 700; line-height: 1.2; }
-  .comp .c-detail { font-size: 9.5px; line-height: 1.5; margin-top: 2px; }
-  .comp .c-badge { display: inline-flex; align-items: center; gap: 4px; background: rgba(0,0,0,0.25); border-radius: 4px; padding: 2px 7px; font-size: 8.5px; font-weight: 600; margin-top: 4px; width: fit-content; }
-  .comp .c-note { font-size: 8.5px; font-style: italic; margin-top: 3px; line-height: 1.4; }
-  .newtag { position:absolute; top:8px; right:8px; background:#1e5a3a; color:#7dffa8; font-size:7px; font-weight:700; padding:1px 5px; border-radius:3px; letter-spacing:0.5px; }
-
-  /* Themes */
-  .t-entry { background: #1a1a2e; border: 1.5px solid #3a3a6a; }
-  .t-entry .c-eyebrow { color: #7a8ab5; } .t-entry .c-name { color: #a0b0e0; } .t-entry .c-detail { color: #6a7a9a; } .t-entry .c-badge { color: #8090c0; } .t-entry .c-note { color: #5a6a8a; }
-  .t-dedup { background: #1a1030; border: 1.5px solid #5a3a8e; }
-  .t-dedup .c-eyebrow { color: #9a7acc; } .t-dedup .c-name { color: #c4a5f0; } .t-dedup .c-detail { color: #7a5a9a; } .t-dedup .c-badge { color: #a080d0; } .t-dedup .c-note { color: #6a4a8a; }
-  .t-queue { background: #1a1020; border: 1.5px solid #8e3060; }
-  .t-queue .c-eyebrow { color: #c06090; } .t-queue .c-name { color: #f0a0c0; } .t-queue .c-detail { color: #906070; } .t-queue .c-badge { color: #e080a0; } .t-queue .c-note { color: #705060; }
-  .t-worker { background: #0f2020; border: 1.5px solid #1e6a3a; }
-  .t-worker .c-eyebrow { color: #27ae60; } .t-worker .c-name { color: #5dd88a; } .t-worker .c-detail { color: #3a7a50; } .t-worker .c-badge { color: #4ab870; } .t-worker .c-note { color: #2a5a3a; }
-  .t-redis { background: #251010; border: 1.5px solid #c0392b; }
-  .t-redis .c-eyebrow { color: #aa5555; } .t-redis .c-name { color: #f5a0a0; } .t-redis .c-detail { color: #8a5555; } .t-redis .c-badge { color: #d08080; } .t-redis .c-note { color: #6a4040; }
-  .t-cassandra { background: #101a25; border: 1.5px solid #1e5a7a; }
-  .t-cassandra .c-eyebrow { color: #4a90c9; } .t-cassandra .c-name { color: #7ab8f5; } .t-cassandra .c-detail { color: #4a6a8a; } .t-cassandra .c-badge { color: #6a98d0; } .t-cassandra .c-note { color: #3a5a6a; }
-  .t-s3 { background: #1a1500; border: 1.5px solid #7a6010; }
-  .t-s3 .c-eyebrow { color: #c0a030; } .t-s3 .c-name { color: #f0c75e; } .t-s3 .c-detail { color: #8a7030; } .t-s3 .c-badge { color: #d0a040; } .t-s3 .c-note { color: #6a5020; }
-  .t-dns { background: #201a10; border: 1.5px solid #7a5a20; }
-  .t-dns .c-eyebrow { color: #c09050; } .t-dns .c-name { color: #f0c090; } .t-dns .c-detail { color: #8a6840; } .t-dns .c-badge { color: #d0a060; } .t-dns .c-note { color: #6a5030; }
-  .t-cron { background: #101820; border: 1.5px solid #1e4a6a; }
-  .t-cron .c-eyebrow { color: #3a80b0; } .t-cron .c-name { color: #60a8e0; } .t-cron .c-detail { color: #3a5a70; } .t-cron .c-badge { color: #50a0d0; } .t-cron .c-note { color: #2a4a60; }
-  .t-render { background: #1e1024; border: 1.5px solid #7a3a9a; }
-  .t-render .c-eyebrow { color: #b060d0; } .t-render .c-name { color: #d090f0; } .t-render .c-detail { color: #7a5090; } .t-render .c-badge { color: #b070d0; } .t-render .c-note { color: #5a3a6a; }
-  .t-dlq { background: #201010; border: 1.5px dashed #8a2020; }
-  .t-dlq .c-eyebrow { color: #aa4444; } .t-dlq .c-name { color: #f08080; } .t-dlq .c-detail { color: #7a4444; } .t-dlq .c-note { color: #5a3030; }
-  .t-out { background: #0f1e18; border: 1.5px solid #2a7a5a; }
-  .t-out .c-eyebrow { color: #40b088; } .t-out .c-name { color: #6de0b0; } .t-out .c-detail { color: #3a7a60; } .t-out .c-badge { color: #50c090; } .t-out .c-note { color: #2a5a45; }
-
-  .phase-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: #333; text-align: center; padding: 2px 0; margin-bottom: 2px; }
-
-  /* Requirements strip */
-  .req-strip { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; margin-bottom:12px; }
-  .req-box { background:#0f0f18; border:1px solid #2a2a3a; border-radius:8px; padding:10px 14px; }
-  .req-box .rb-title { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:#666; margin-bottom:6px; }
-  .req-box .rb-item { font-size:9.5px; color:#999; line-height:1.6; }
-  .req-box .rb-item strong { color:#ccc; }
-
-  /* Workers */
-  .worker-cluster { background: #0a1a12; border: 1.5px solid #1a4a2a; border-radius: 12px; padding: 16px 20px; width: 100%; }
-  .worker-cluster-title { font-size: 12px; font-weight: 700; color: #5dd88a; margin-bottom: 10px; text-align: center; }
-  .worker-row-inner { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  .worker-box { background: #081410; border: 1px solid #1a3a20; border-radius: 8px; padding: 8px 12px; min-width: 175px; }
-  .worker-box .wb-title { font-size: 10px; font-weight: 700; color: #5dd88a; margin-bottom: 5px; text-align: center; }
-  .worker-cycle { display: flex; flex-direction: column; gap: 2px; }
-  .worker-step { display: flex; align-items: center; gap: 5px; font-size: 8.5px; color: #3a6a48; }
-  .ws-num { width: 14px; height: 14px; border-radius: 50%; background: #1a3a22; color: #5dd88a; font-size: 8px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-
-  .support-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr; gap: 10px; width: 100%; }
-  .output-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; width: 100%; }
-
-  .feedback-bar { background: #130d1a; border: 1px dashed #3a2050; border-radius: 6px; padding: 7px 16px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 9.5px; color: #6a4a8a; }
-  .feedback-bar .fb-arrow { font-size: 14px; color: #4a2a6a; }
-
-  .callout-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-  .callout { background: #0f0f18; border: 1px solid #2a2a3a; border-radius: 8px; padding: 10px 14px; }
-  .callout .cl-title { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #555; margin-bottom: 5px; }
-  .callout .cl-q { font-size: 10px; font-weight: 700; color: #ddd; margin-bottom: 3px; }
-  .callout .cl-a { font-size: 9.5px; color: #888; line-height: 1.5; }
-  .callout .cl-a strong { color: #bbb; }
-
-  .divider { border: none; border-top: 1px solid #1a1a22; margin: 8px 0; }
-  .legend { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
-  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 9px; color: #555; }
-  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0d1117; padding:20px; font-family:'Inter',system-ui,-apple-system,sans-serif; }
+  .wrap { max-width:1880px; margin:0 auto; }
+  svg { width:100%; height:auto; display:block; }
+  text { font-family:'Inter',system-ui,sans-serif; }
+  .mono { font-family:'SF Mono','Fira Code',monospace; }
 </style>
 </head>
 <body>
+<div class="wrap">
+<svg viewBox="0 0 1840 1180" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="aG" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#4CAF50"/></marker>
+    <marker id="aB" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#42a5f5"/></marker>
+    <marker id="aBstart" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto"><polygon points="10,0 0,3.5 10,7" fill="#42a5f5"/></marker>
+    <marker id="aP" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#ab47bc"/></marker>
+    <marker id="aO" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#FF9800"/></marker>
+    <marker id="aC" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#00ACC1"/></marker>
+    <marker id="aGray" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#666"/></marker>
+  </defs>
 
-<div class="page-header">
-  <h1>Web Crawler — High Level Design <span style="font-size:12px;color:#1e7a3a;">· Staff-Level v2</span></h1>
-  <p>Generic distributed crawler · 10B pages · ~250 servers · network-bound · politeness-aware · URL + content dedup · adaptive re-crawl · AP / eventual consistency</p>
+  <!-- ===== TITLE ===== -->
+  <text x="920" y="28" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">Web Crawler — Final Architecture (v2)</text>
+  <text x="920" y="46" text-anchor="middle" fill="#555" font-size="10">10B pages · ~16.5K pages/sec avg (50–100K peak) · ~250 crawler servers (network-bound) · AP / eventual · raw 1 PB→100 TB gzip · metadata 9 TB @ RF3</text>
+
+  <!-- ===== LEGEND ===== -->
+  <g transform="translate(20, 62)">
+    <rect x="0" y="0" width="1800" height="52" rx="6" fill="#0f141b" stroke="#30363d" stroke-width="1"/>
+    <text x="14" y="18" fill="#8b949e" font-size="9" font-weight="700">FLOWS</text>
+    <line x1="60" y1="15" x2="90" y2="15" stroke="#4CAF50" stroke-width="2.5" marker-end="url(#aG)"/><text x="96" y="18" fill="#c9d1d9" font-size="8.5">crawl / write path</text>
+    <line x1="210" y1="15" x2="240" y2="15" stroke="#42a5f5" stroke-width="2.5" marker-end="url(#aB)"/><text x="246" y="18" fill="#c9d1d9" font-size="8.5">support lookup (↔)</text>
+    <line x1="370" y1="15" x2="400" y2="15" stroke="#ab47bc" stroke-width="2.5" marker-end="url(#aP)"/><text x="406" y="18" fill="#c9d1d9" font-size="8.5">feedback (new URLs)</text>
+    <line x1="540" y1="15" x2="570" y2="15" stroke="#FF9800" stroke-width="2.5" marker-end="url(#aO)"/><text x="576" y="18" fill="#c9d1d9" font-size="8.5">re-crawl loop</text>
+    <line x1="680" y1="15" x2="710" y2="15" stroke="#00ACC1" stroke-width="2.5" marker-end="url(#aC)"/><text x="716" y="18" fill="#c9d1d9" font-size="8.5">output to downstream</text>
+    <text x="14" y="40" fill="#8b949e" font-size="9" font-weight="700">SHAPES</text>
+    <rect x="60" y="32" width="18" height="12" rx="3" fill="#131f13" stroke="#4CAF50" stroke-width="1.5"/><text x="84" y="42" fill="#c9d1d9" font-size="8.5">service</text>
+    <polygon points="150,32 164,32 160,44 146,44" fill="#0f1a1f" stroke="#00ACC1" stroke-width="1.5"/><text x="172" y="42" fill="#c9d1d9" font-size="8.5">queue (Kafka)</text>
+    <polygon points="280,38 292,32 304,38 292,44" fill="#1f1f10" stroke="#F9A825" stroke-width="1.5"/><text x="312" y="42" fill="#c9d1d9" font-size="8.5">cache (Redis)</text>
+    <g transform="translate(420,31)"><rect x="0" y="3" width="20" height="9" fill="#1a1020" stroke="#8E24AA" stroke-width="1.5"/><ellipse cx="10" cy="3" rx="10" ry="3" fill="#1a1020" stroke="#8E24AA" stroke-width="1.5"/></g><text x="448" y="42" fill="#c9d1d9" font-size="8.5">database</text>
+    <rect x="540" y="32" width="18" height="12" rx="3" fill="#150f20" stroke="#ab47bc" stroke-width="1.5" stroke-dasharray="4,2"/><text x="564" y="42" fill="#c9d1d9" font-size="8.5">background job</text>
+    <polygon points="690,32 706,32 702,44 686,44" fill="#131d2b" stroke="#2196F3" stroke-width="1.5"/><text x="714" y="42" fill="#c9d1d9" font-size="8.5">entry / seeds</text>
+    <text x="1180" y="30" fill="#81c784" font-size="8.5" font-weight="700">green text = perf / capacity metric</text>
+    <text x="1180" y="43" fill="#f0883e" font-size="8.5">orange text = fallback / caution</text>
+  </g>
+
+  <!-- ===== COL 1: SEEDS ===== -->
+  <g transform="translate(40, 300)">
+    <rect x="0" y="0" width="150" height="70" rx="6" fill="#131d2b" stroke="#2196F3" stroke-width="2"/>
+    <rect x="-6" y="70" width="40" height="10" rx="2" fill="#2196F3" opacity="0.35"/>
+    <rect x="-16" y="80" width="60" height="4" rx="2" fill="#2196F3" opacity="0.25"/>
+    <text x="75" y="26" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">Seed URLs</text>
+    <text x="75" y="44" text-anchor="middle" fill="#c9d1d9" font-size="8">Operator API</text>
+    <text x="75" y="58" text-anchor="middle" fill="#8b949e" font-size="7.5">seed list · sitemaps</text>
+  </g>
+
+  <!-- ===== COL 2: DEDUP + DEPTH GATE ===== -->
+  <g transform="translate(270, 288)">
+    <rect x="0" y="0" width="180" height="94" rx="6" fill="#131f13" stroke="#4CAF50" stroke-width="2"/>
+    <line x1="10" y1="15" x2="30" y2="15" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+    <line x1="10" y1="20" x2="30" y2="20" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+    <line x1="10" y1="25" x2="30" y2="25" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+    <text x="90" y="22" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">Dedup + Depth</text>
+    <text x="90" y="36" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">Gate</text>
+    <text x="90" y="54" text-anchor="middle" fill="#c9d1d9" font-size="8">check BEFORE enqueue</text>
+    <text x="90" y="68" text-anchor="middle" fill="#8b949e" font-size="7.5">Bloom lookup · depth &lt; max?</text>
+    <text x="90" y="82" text-anchor="middle" fill="#8b949e" font-size="7.5">+ URL canonicalize (trap guard)</text>
+  </g>
+
+  <!-- ===== COL 3: FRONTIER (parallelogram) ===== -->
+  <g transform="translate(540, 285)">
+    <polygon points="24,0 200,0 176,100 0,100" fill="#0f1a1f" stroke="#00ACC1" stroke-width="2"/>
+    <text x="100" y="24" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">URL Frontier · Kafka</text>
+    <text x="100" y="42" text-anchor="middle" fill="#00e5d0" font-size="8.5" font-weight="700" class="mono">partition = hash(URL)</text>
+    <text x="100" y="57" text-anchor="middle" fill="#c9d1d9" font-size="7.5">even load — NOT by domain</text>
+    <text x="100" y="70" text-anchor="middle" fill="#8b949e" font-size="7.5">(skew: nytimes 10M vs blog 50)</text>
+    <text x="100" y="84" text-anchor="middle" fill="#8b949e" font-size="7.5">1 partition → 1 worker / group</text>
+    <text x="100" y="96" text-anchor="middle" fill="#f0883e" font-size="7">vis-timeout → retry · N fails → DLQ</text>
+  </g>
+
+  <!-- ===== COL 4: WORKERS ===== -->
+  <g transform="translate(820, 250)">
+    <rect x="0" y="0" width="300" height="200" rx="6" fill="#131f13" stroke="#4CAF50" stroke-width="2"/>
+    <line x1="10" y1="15" x2="30" y2="15" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+    <line x1="10" y1="20" x2="30" y2="20" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+    <line x1="10" y1="25" x2="30" y2="25" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+    <text x="150" y="20" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">Crawler Workers</text>
+    <text x="150" y="34" text-anchor="middle" fill="#81c784" font-size="8" font-weight="700">~250 servers × 100–400 conn · network-bound</text>
+    <text x="16" y="54" fill="#c9d1d9" font-size="8.5" font-weight="700">Per-URL cycle:</text>
+    <text x="16" y="70" fill="#9fdbb0" font-size="8">1 · robots.txt check → Redis</text>
+    <text x="16" y="85" fill="#9fdbb0" font-size="8">2 · politeness check → Redis Lua (domain)</text>
+    <text x="16" y="100" fill="#9fdbb0" font-size="8">3 · DNS lookup → cache</text>
+    <text x="16" y="115" fill="#9fdbb0" font-size="8">4 · HTTP GET (fetch page)</text>
+    <text x="16" y="130" fill="#9fdbb0" font-size="8">5 · content dedup: SHA-256 + SimHash</text>
+    <text x="16" y="145" fill="#9fdbb0" font-size="8">6 · pre-signed PUT raw HTML → S3</text>
+    <text x="16" y="160" fill="#9fdbb0" font-size="8">7 · write metadata → Cassandra</text>
+    <text x="16" y="175" fill="#9fdbb0" font-size="8">8 · parse → extract links (feedback)</text>
+    <text x="16" y="190" fill="#9fdbb0" font-size="8">9 · emit → "crawled-pages" topic</text>
+  </g>
+
+  <!-- ===== COL 5: STORAGE — S3 cylinder + Cassandra cylinder ===== -->
+  <g transform="translate(1480, 250)">
+    <rect x="0" y="15" width="150" height="70" fill="#1f1f10" stroke="#F9A825" stroke-width="2"/>
+    <ellipse cx="75" cy="15" rx="75" ry="15" fill="#1f1f10" stroke="#F9A825" stroke-width="2"/>
+    <path d="M 0,85 A 75,15 0 0,0 150,85" fill="none" stroke="#F9A825" stroke-width="2"/>
+    <text x="75" y="12" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">S3 / Blob</text>
+    <text x="75" y="42" text-anchor="middle" fill="#c9d1d9" font-size="8">raw HTML</text>
+    <text x="75" y="56" text-anchor="middle" fill="#8b949e" font-size="7.5">key = content hash</text>
+    <text x="75" y="70" text-anchor="middle" fill="#81c784" font-size="7.5" font-weight="700">1 PB → ~100 TB gzip</text>
+  </g>
+  <g transform="translate(1480, 365)">
+    <rect x="0" y="15" width="150" height="80" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <ellipse cx="75" cy="15" rx="75" ry="15" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <path d="M 0,95 A 75,15 0 0,0 150,95" fill="none" stroke="#8E24AA" stroke-width="2"/>
+    <text x="75" y="12" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">Cassandra</text>
+    <text x="75" y="40" text-anchor="middle" fill="#c9d1d9" font-size="8">URL metadata</text>
+    <text x="75" y="54" text-anchor="middle" fill="#8b949e" font-size="7.5">+ content_hash index</text>
+    <text x="75" y="68" text-anchor="middle" fill="#81c784" font-size="7.5" font-weight="700">9 TB @ RF3</text>
+  </g>
+
+  <!-- Cassandra detail box -->
+  <g transform="translate(1440, 480)">
+    <rect x="0" y="0" width="300" height="78" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+    <text x="10" y="16" fill="#b088c8" font-size="8" font-weight="700">Cassandra schema</text>
+    <text x="10" y="31" fill="#8b949e" font-size="7.5" class="mono">PK ((domain, crawl_day))</text>
+    <text x="10" y="44" fill="#8b949e" font-size="7.5" class="mono">CK (last_crawl_time DESC, url)</text>
+    <text x="10" y="58" fill="#6a737d" font-size="7">compound PK → bounded partitions +</text>
+    <text x="10" y="69" fill="#6a737d" font-size="7">efficient re-crawl range scans by day</text>
+  </g>
+
+  <!-- ===== SUPPORT SERVICES (below workers) ===== -->
+  <g transform="translate(600, 560)">
+    <polygon points="90,0 180,35 90,70 0,35" fill="#1f1f10" stroke="#F9A825" stroke-width="2"/>
+    <text x="90" y="30" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">Redis · robots.txt</text>
+    <text x="90" y="44" text-anchor="middle" fill="#8b949e" font-size="7">24h TTL · disallow + Crawl-delay</text>
+  </g>
+  <g transform="translate(830, 560)">
+    <polygon points="90,0 180,35 90,70 0,35" fill="#1f1f10" stroke="#F9A825" stroke-width="2"/>
+    <text x="90" y="27" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">Redis · politeness</text>
+    <text x="90" y="40" text-anchor="middle" fill="#F9A825" font-size="7.5" font-weight="700">Lua · key=domain</text>
+    <text x="90" y="52" text-anchor="middle" fill="#8b949e" font-size="7">atomic read-compare-write</text>
+  </g>
+  <g transform="translate(1060, 560)">
+    <polygon points="90,0 180,35 90,70 0,35" fill="#1f1f10" stroke="#F9A825" stroke-width="2"/>
+    <text x="90" y="30" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">DNS cache (2-level)</text>
+    <text x="90" y="44" text-anchor="middle" fill="#81c784" font-size="7.5" font-weight="700">100K/s → ~1K/s</text>
+  </g>
+
+  <!-- Bloom detail box -->
+  <g transform="translate(250, 430)">
+    <rect x="0" y="0" width="236" height="86" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+    <text x="10" y="16" fill="#e06a9a" font-size="8" font-weight="700">Bloom filter (URL dedup)</text>
+    <text x="10" y="31" fill="#8b949e" font-size="7.5">sharded by hash(domain) · no false negs</text>
+    <text x="10" y="44" fill="#8b949e" font-size="7.5">~10 bits/URL, ~7 hash fns → 1% FP</text>
+    <text x="10" y="57" fill="#81c784" font-size="7.5" font-weight="700">1B→1.25 GB · 1T→1.25 TB (shard)</text>
+    <text x="10" y="71" fill="#6a737d" font-size="7">RAM — rebuilt from Cassandra on loss;</text>
+    <text x="10" y="81" fill="#6a737d" font-size="7">content_hash backstop prevents double-store</text>
+  </g>
+
+  <!-- ===== OUTPUT (top right) ===== -->
+  <g transform="translate(1480, 110)">
+    <polygon points="24,0 200,0 176,66 0,66" fill="#0f1a1f" stroke="#00ACC1" stroke-width="2"/>
+    <text x="100" y="24" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">"crawled-pages" topic</text>
+    <text x="100" y="40" text-anchor="middle" fill="#c9d1d9" font-size="7.5" class="mono">{url, content_hash, s3_path}</text>
+    <text x="100" y="54" text-anchor="middle" fill="#8b949e" font-size="7.5">extensibility hook</text>
+  </g>
+  <g transform="translate(1480, 190)">
+    <rect x="0" y="0" width="200" height="44" rx="6" fill="#0f1a1f" stroke="#00ACC1" stroke-width="1.2" stroke-dasharray="5,3"/>
+    <text x="100" y="19" text-anchor="middle" fill="#c9d1d9" font-size="9" font-weight="700">Downstream consumers</text>
+    <text x="100" y="33" text-anchor="middle" fill="#8b949e" font-size="7.5">indexer · ranking · NLP (indep. groups)</text>
+  </g>
+
+  <!-- ===== RE-CRAWL SCHEDULER (background job) ===== -->
+  <g transform="translate(1480, 680)">
+    <rect x="0" y="0" width="260" height="80" rx="6" fill="#150f20" stroke="#ab47bc" stroke-width="1.5" stroke-dasharray="6,3"/>
+    <circle cx="20" cy="20" r="8" fill="none" stroke="#ab47bc" stroke-width="1.5"/>
+    <circle cx="20" cy="20" r="3" fill="#ab47bc"/>
+    <text x="140" y="18" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">Re-crawl Cron (5 min)</text>
+    <text x="130" y="36" text-anchor="middle" fill="#c9d1d9" font-size="8">scans ONLY (domain, current bucket)</text>
+    <text x="130" y="50" text-anchor="middle" fill="#8b949e" font-size="7.5">adaptive interval: changed ÷2 · unchanged ×2</text>
+    <text x="130" y="64" text-anchor="middle" fill="#8b949e" font-size="7.5">If-Modified-Since / ETag → 304 skips re-store</text>
+  </g>
+
+  <!-- ===== ARROWS ===== -->
+  <!-- Green crawl path -->
+  <line x1="190" y1="335" x2="268" y2="335" stroke="#4CAF50" stroke-width="2.5" marker-end="url(#aG)"/>
+  <line x1="450" y1="335" x2="560" y2="335" stroke="#4CAF50" stroke-width="2.5" marker-end="url(#aG)"/>
+  <text x="470" y="328" fill="#81c784" font-size="7.5" font-style="italic">unseen only</text>
+  <line x1="716" y1="335" x2="818" y2="335" stroke="#4CAF50" stroke-width="2.5" marker-end="url(#aG)"/>
+  <text x="730" y="328" fill="#81c784" font-size="7.5" font-style="italic">worker pulls</text>
+  <line x1="1120" y1="300" x2="1478" y2="290" stroke="#4CAF50" stroke-width="2.5" marker-end="url(#aG)"/>
+  <text x="1220" y="284" fill="#81c784" font-size="7.5" font-style="italic">6 · store HTML (pre-signed PUT)</text>
+  <line x1="1120" y1="390" x2="1478" y2="405" stroke="#4CAF50" stroke-width="2.5" marker-end="url(#aG)"/>
+  <text x="1240" y="422" fill="#81c784" font-size="7.5" font-style="italic">7 · write metadata</text>
+
+  <!-- Blue support lookups (bidirectional) -->
+  <line x1="880" y1="450" x2="760" y2="558" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)" marker-start="url(#aBstart)"/>
+  <text x="762" y="512" fill="#8ec7f5" font-size="7" font-style="italic">1 robots</text>
+  <line x1="940" y1="450" x2="930" y2="558" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)" marker-start="url(#aBstart)"/>
+  <text x="946" y="512" fill="#8ec7f5" font-size="7" font-style="italic">2 politeness</text>
+  <line x1="1010" y1="450" x2="1120" y2="558" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)" marker-start="url(#aBstart)"/>
+  <text x="1058" y="512" fill="#8ec7f5" font-size="7" font-style="italic">3 DNS</text>
+
+  <!-- Teal output -->
+  <path d="M 1120 270 L 1300 270 L 1300 150 L 1478 150" fill="none" stroke="#00ACC1" stroke-width="2.5" marker-end="url(#aC)"/>
+  <text x="1308" y="205" fill="#4dd0e1" font-size="7.5" font-style="italic">9 · emit</text>
+  <line x1="1580" y1="176" x2="1580" y2="188" stroke="#00ACC1" stroke-width="2.5" marker-end="url(#aC)"/>
+
+  <!-- Purple feedback -->
+  <path d="M 820 240 L 360 240 L 360 286" fill="none" stroke="#ab47bc" stroke-width="2.5" marker-end="url(#aP)"/>
+  <text x="500" y="233" fill="#c58ad8" font-size="7.5" font-style="italic">8 · discovered URLs re-enter gate (feedback loop)</text>
+
+  <!-- Orange re-crawl -->
+  <path d="M 1555 460 L 1555 500 L 1700 500 L 1700 678" fill="none" stroke="#FF9800" stroke-width="2.5" marker-end="url(#aO)"/>
+  <text x="1610" y="494" fill="#f0883e" font-size="7.5" font-style="italic">scan due URLs</text>
+  <path d="M 1480 720 L 640 720 L 640 388" fill="none" stroke="#FF9800" stroke-width="2.5" marker-end="url(#aO)"/>
+  <text x="880" y="714" fill="#f0883e" font-size="7.5" font-style="italic">re-inject due URLs → frontier (priority topic)</text>
+
+  <!-- ===== BOTTOM PANEL ===== -->
+  <g transform="translate(20, 800)">
+    <rect x="0" y="0" width="1800" height="358" rx="6" fill="#0f141b" stroke="#30363d" stroke-width="1"/>
+
+    <text x="20" y="26" fill="#fff" font-size="12" font-weight="700">Key Design Decisions</text>
+    <text x="20" y="48" fill="#c9d1d9" font-size="9"><tspan fill="#e0b0f0" font-weight="700">Three partition keys, three reasons:</tspan> Frontier = hash(URL) (even dispatch) · Bloom + Politeness = domain (per-domain concerns) · Cassandra = (domain, crawl_day) (bounded partitions + re-crawl scans).</text>
+    <text x="20" y="66" fill="#c9d1d9" font-size="9"><tspan fill="#9fdbb0" font-weight="700">Lua vs lock:</tspan> politeness is read-compare-conditional-write inside Redis → Lua makes it atomic (no lock needed). Lock only when the critical section leaves Redis (e.g. Ticketmaster seat+payment).</text>
+    <text x="20" y="84" fill="#c9d1d9" font-size="9"><tspan fill="#9fdbb0" font-weight="700">Bloom needs no Lua:</tspan> BF.ADD is a single atomic native op, and a race is harmless (double-crawl caught by content dedup). Buy atomicity only when the race actually hurts.</text>
+    <text x="20" y="102" fill="#c9d1d9" font-size="9"><tspan fill="#8ec7f5" font-weight="700">Cassandra over Postgres:</tspan> ~50–100K writes/sec exceeds a single Postgres primary; Postgres "partitioning" is within one machine, real sharding is manual. Cassandra shards automatically from the partition key.</text>
+    <text x="20" y="120" fill="#c9d1d9" font-size="9"><tspan fill="#f0b870" font-weight="700">S3 vs Cassandra split:</tspan> 100 KB opaque HTML blobs (fetched by key only) → object storage; small query-able metadata → database. Don't bloat the DB with blobs.</text>
+    <text x="20" y="138" fill="#c9d1d9" font-size="9"><tspan fill="#f0b870" font-weight="700">Content dedup:</tspan> SHA-256 catches byte-exact dupes; SimHash + Hamming distance catches near-dupes (same article, different ads/timestamps) that SHA-256 misses entirely.</text>
+
+    <text x="20" y="178" fill="#fff" font-size="12" font-weight="700">Optimizations &amp; Safeguards</text>
+    <text x="20" y="200" fill="#c9d1d9" font-size="9">1 · <tspan fill="#81c784">DNS two-level cache</tspan> → 100K/s external queries down to ~1K/s (one per domain per TTL) + pre-warm before batch.</text>
+    <text x="20" y="218" fill="#c9d1d9" font-size="9">2 · <tspan fill="#81c784">gzip HTML ~10×</tspan> → 1 PB raw down to ~100 TB stored; key by content hash for natural dedup + even distribution.</text>
+    <text x="20" y="236" fill="#c9d1d9" font-size="9">3 · <tspan fill="#81c784">bounded cron scan</tspan> → re-crawl reads only (domain, current time-bucket), never a full-table scan (fatal at 10B rows).</text>
+    <text x="20" y="254" fill="#c9d1d9" font-size="9">4 · <tspan fill="#81c784">adaptive re-crawl interval</tspan> → changed ÷2 / unchanged ×2, floored by Cache-Control; If-Modified-Since/ETag → 304 skips re-store.</text>
+    <text x="20" y="272" fill="#c9d1d9" font-size="9">5 · <tspan fill="#81c784">crawl-trap guard</tspan> → URL canonicalization (strip utm/session) + per-domain URL budget + depth limit.</text>
+    <text x="20" y="290" fill="#c9d1d9" font-size="9">6 · <tspan fill="#81c784">fail-open bloom</tspan> → shard down → enqueue anyway (redundant crawl absorbed by content dedup); rebuild from Cassandra.</text>
+    <text x="20" y="308" fill="#c9d1d9" font-size="9">7 · <tspan fill="#f0883e">SPA handling</tspan> → detect JS-heavy pages → route to separate headless render pool (frontier-render topic); render only when needed.</text>
+    <text x="20" y="326" fill="#c9d1d9" font-size="9">8 · <tspan fill="#81c784">layered dedup defense</tspan> → URL bloom (optimization, avoids wasted fetch) + content hash (correctness backstop, prevents double-store).</text>
+
+    <line x1="1180" y1="170" x2="1180" y2="340" stroke="#30363d" stroke-width="1"/>
+    <text x="1200" y="178" fill="#fff" font-size="12" font-weight="700">Design Evolution</text>
+    <text x="1200" y="200" fill="#ef5350" font-size="9">V1 · partition frontier by domain → politeness trivial BUT hot-worker skew (nytimes drowns one worker)</text>
+    <text x="1200" y="222" fill="#f0883e" font-size="9">V2 · partition frontier by hash(URL) → even load, BUT politeness can't be local</text>
+    <text x="1200" y="244" fill="#d4c154" font-size="9">V3 · + centralized Redis Lua politeness (keyed by domain) → any worker crawls any domain safely</text>
+    <text x="1200" y="266" fill="#a3c957" font-size="9">V4 · + (domain, crawl_day) Cassandra PK → bounded partitions + efficient re-crawl scans</text>
+    <text x="1200" y="288" fill="#81c784" font-size="9">V5 · + SimHash near-dedup, two-level DNS, adaptive re-crawl, trap guard, SPA render pool</text>
+    <text x="1200" y="320" fill="#8b949e" font-size="8" font-style="italic">Through-line: name the bottleneck (skew, write rate, DNS) BEFORE</text>
+    <text x="1200" y="332" fill="#8b949e" font-size="8" font-style="italic">reaching for a tool — and buy atomicity only when the race actually hurts.</text>
+  </g>
+
+</svg>
 </div>
-
-<div class="canvas">
-
-  <!-- REQUIREMENTS / CAPACITY STRIP -->
-  <div class="req-strip">
-    <div class="req-box">
-      <div class="rb-title">Functional</div>
-      <div class="rb-item">Recursive crawl from seeds · fetch + store · extract + follow links · robots.txt + politeness · URL dedup · content dedup · periodic re-crawl. <strong>Out:</strong> ranking, indexing, NLP (downstream).</div>
-    </div>
-    <div class="req-box">
-      <div class="rb-title">Non-Functional</div>
-      <div class="rb-item">10B pages / 100M domains · 10K–400K pages/sec · ≤1 req/sec/domain · no progress lost on crash · hourly freshness for high-churn · <strong>AP / eventual</strong>.</div>
-    </div>
-    <div class="req-box">
-      <div class="rb-title">Capacity</div>
-      <div class="rb-item">Raw 1 PB → gzip ~100 TB · metadata 9 TB (RF3) · bloom 12.5 GB · full crawl ~1 wk @16.5K/sec avg · DNS 100K→~1K/sec cached · <strong>NETWORK-bound</strong>.</div>
-    </div>
-  </div>
-
-  <!-- ENTRY -->
-  <div class="phase-label">Entry</div>
-  <div class="row row-center">
-    <div class="comp t-entry" style="width:340px; text-align:center;">
-      <span class="c-eyebrow">Starting point + control plane</span>
-      <div class="c-name">Seed URLs / Operator API</div>
-      <div class="c-detail">POST /crawl/seeds · /domain/config · /pause · /status. Curated top domains, sitemaps, partner feeds.</div>
-      <div class="c-badge" style="margin:4px auto 0;">~100M domains to start</div>
-    </div>
-  </div>
-
-  <div class="arrow-v" style="align-self:center;"><div class="av-line"></div><div class="av-head"></div><div class="av-label">new URL discovered</div></div>
-
-  <!-- DEDUP GATE -->
-  <div class="phase-label">Dedup + Trap Gate</div>
-  <div class="row row-center" style="gap:14px;">
-    <div class="comp t-dedup" style="width:300px;">
-      <span class="c-eyebrow">URL deduplication</span>
-      <div class="c-name">Bloom Filter</div>
-      <div class="c-detail">Check BEFORE enqueuing. Sharded by hash(domain). No false negatives.</div>
-      <div class="c-badge">~10 bits/URL · 12.5 GB @ 10B</div>
-      <div class="c-note">Fail-open if shard down (redundant crawl OK). Rebuildable from Cassandra.</div>
-    </div>
-    <div class="comp t-redis" style="width:260px; border-color:#8a6020;">
-      <span class="c-eyebrow">Crawl-trap guard</span>
-      <div class="newtag">NEW</div>
-      <div class="c-name">URL Canonicalize + Budget</div>
-      <div class="c-detail">Strip utm_/session params, sort query, cap URLs/domain (Redis), depth limit 10–15.</div>
-      <div class="c-badge">domaincount:{domain}</div>
-      <div class="c-note">Collapses infinite ?page/?date traps to one canonical URL.</div>
-    </div>
-    <div class="comp t-dedup" style="width:280px; border-style:dashed;">
-      <span class="c-eyebrow">Content deduplication</span>
-      <div class="c-name">SHA-256 + SimHash</div>
-      <div class="c-detail">Post-fetch. SHA-256 → exact. SimHash (boilerplate-stripped) → near-dup via Hamming.</div>
-      <div class="c-badge">Applied after HTML fetch</div>
-      <div class="c-note">Same content, diff URL → one store + URL→hash mapping.</div>
-    </div>
-  </div>
-
-  <div class="arrow-v" style="align-self:center;"><div class="av-line"></div><div class="av-head"></div><div class="av-label">unseen, non-trap URLs</div></div>
-
-  <!-- FRONTIER -->
-  <div class="phase-label">Frontier Queue (priority-tiered)</div>
-  <div class="row row-center">
-    <div class="comp t-queue" style="width:640px;">
-      <span class="c-eyebrow">URL frontier · Kafka</span>
-      <div class="c-name">Partitioned Frontier — hash(URL) % N</div>
-      <div class="c-detail">Even distribution (NOT by domain — skew: nytimes 10M vs blog 50). <strong style="color:#f0a0c0;">Priority as separate topics</strong> since Kafka has no in-topic priority.</div>
-      <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-        <div style="background:#301020; border:1px solid #8a3060; border-radius:5px; padding:5px 12px; font-size:9px; color:#f0a0c0; text-align:center;">frontier-high<br><span style="color:#905070;">news, top domains</span></div>
-        <div style="background:#251030; border:1px solid #6a3058; border-radius:5px; padding:5px 12px; font-size:9px; color:#d080a0; text-align:center;">frontier-normal<br><span style="color:#705060;">general web</span></div>
-        <div style="background:#1a0a20; border:1px solid #4a2040; border-radius:5px; padding:5px 12px; font-size:9px; color:#a06080; text-align:center;">frontier-low<br><span style="color:#503040;">deep / low-rank</span></div>
-        <div style="background:#1e1024; border:1px solid #7a3a9a; border-radius:5px; padding:5px 12px; font-size:9px; color:#d090f0; text-align:center;">frontier-render<br><span style="color:#6a4a80;">SPA / JS pages</span></div>
-      </div>
-      <div class="c-note">Visibility timeout: worker crash → URL reappears → retry. N failures → DLQ. Workers weight toward high; reserve capacity for low (starvation guard).</div>
-    </div>
-  </div>
-
-  <div class="arrow-v" style="align-self:center;"><div class="av-line"></div><div class="av-head"></div><div class="av-label">worker pulls URL</div></div>
-
-  <!-- WORKERS -->
-  <div class="phase-label">Crawl Workers (two pools)</div>
-  <div class="worker-cluster">
-    <div class="worker-cluster-title">Crawler Cluster · ~250 servers × 100–400 conn · 10K–400K pages/sec · network-bound</div>
-    <div class="worker-row-inner">
-      <div class="worker-box">
-        <div class="wb-title">Fast HTTP Pool (default)</div>
-        <div class="worker-cycle">
-          <div class="worker-step"><span class="ws-num">1</span>robots.txt (Redis cache)</div>
-          <div class="worker-step"><span class="ws-num">2</span>politeness (Redis Lua + delay)</div>
-          <div class="worker-step"><span class="ws-num">3</span>DNS lookup (local cache)</div>
-          <div class="worker-step"><span class="ws-num">4</span>HTTP GET (+ If-Modified-Since)</div>
-          <div class="worker-step"><span class="ws-num">5</span>SHA-256 + SimHash dedup</div>
-          <div class="worker-step"><span class="ws-num">6</span>store raw HTML → S3</div>
-          <div class="worker-step"><span class="ws-num">7</span>metadata → Cassandra</div>
-          <div class="worker-step"><span class="ws-num">8</span>parse → extract URLs</div>
-          <div class="worker-step"><span class="ws-num">9</span>new URLs → gate → Kafka</div>
-          <div class="worker-step"><span class="ws-num">▶</span>emit → "crawled-pages" topic</div>
-        </div>
-      </div>
-      <div class="worker-box" style="border-color:#5a2a7a;">
-        <div class="wb-title" style="color:#d090f0;">Headless Render Pool</div>
-        <div class="worker-cycle">
-          <div class="worker-step" style="color:#8a5aa0;"><span class="ws-num" style="background:#3a1a4a;color:#d090f0;">1</span>consume frontier-render</div>
-          <div class="worker-step" style="color:#8a5aa0;"><span class="ws-num" style="background:#3a1a4a;color:#d090f0;">2</span>Puppeteer/Playwright</div>
-          <div class="worker-step" style="color:#8a5aa0;"><span class="ws-num" style="background:#3a1a4a;color:#d090f0;">3</span>execute JS, wait for render</div>
-          <div class="worker-step" style="color:#8a5aa0;"><span class="ws-num" style="background:#3a1a4a;color:#d090f0;">4</span>extract rendered DOM</div>
-          <div class="worker-step" style="color:#8a5aa0;"><span class="ws-num" style="background:#3a1a4a;color:#d090f0;">▶</span>same store/parse path</div>
-          <div class="worker-step" style="color:#6a4a80; font-style:italic; margin-top:4px;">~5–10× slower, high mem, few workers. Render only when SPA detected; cache decision per domain.</div>
-        </div>
-      </div>
-      <div class="worker-box" style="border-style:dashed; justify-content:center; align-items:center; display:flex; min-height:150px;">
-        <div style="text-align:center; color:#2a4a30;"><div style="font-size:20px;">···</div><div style="font-size:9px;">Server N</div></div>
-      </div>
-    </div>
-  </div>
-
-  <hr class="divider">
-
-  <!-- SUPPORT -->
-  <div class="phase-label" style="margin-top:8px;">Support Services (accessed during crawl cycle)</div>
-  <div class="support-row">
-    <div class="comp t-redis">
-      <span class="c-eyebrow">Politeness</span>
-      <div class="c-name">Redis Lua</div>
-      <div class="c-detail">Atomic GET→compare→SET. { last_crawl_time, crawl_delay }.</div>
-      <div class="c-note">Lua = atomic, no lock. Per-domain delay from robots.txt.</div>
-    </div>
-    <div class="comp t-redis" style="border-color:#c06030;">
-      <span class="c-eyebrow">Robots.txt</span>
-      <div class="c-name">Redis (24h TTL)</div>
-      <div class="c-detail">robots:{domain}. Check at crawl time. Parses disallow + Crawl-delay.</div>
-      <div class="c-note">~1KB. Miss → fetch domain/robots.txt.</div>
-    </div>
-    <div class="comp t-dns">
-      <span class="c-eyebrow">DNS</span>
-      <div class="c-name">2-Level Cache</div>
-      <div class="c-detail">L1 per-server + L2 internal resolver cluster → 8.8.8.8.</div>
-      <div class="c-note">100K→~1K/sec. Pre-warm before batch.</div>
-    </div>
-    <div class="comp t-redis" style="border-color:#8a6020;">
-      <span class="c-eyebrow">Trap budget</span>
-      <div class="c-name">Redis counter</div>
-      <div class="c-detail">domaincount:{domain}. Cap URLs/domain; allow-list big sites.</div>
-      <div class="c-note">Guards infinite URL generation.</div>
-    </div>
-    <div class="comp t-dlq">
-      <span class="c-eyebrow">Failure</span>
-      <div class="c-name">Dead Letter Queue</div>
-      <div class="c-detail">N failed attempts (exp backoff) → DLQ → inspection.</div>
-      <div class="c-note">Site down, robots, JS, trap.</div>
-    </div>
-  </div>
-
-  <hr class="divider">
-
-  <!-- STORAGE -->
-  <div class="phase-label" style="margin-top:8px;">Persistent Storage + Output</div>
-  <div class="output-row">
-    <div class="comp t-s3">
-      <span class="c-eyebrow">Raw content</span>
-      <div class="c-name">S3 / Blob Storage</div>
-      <div class="c-detail">Raw HTML. Write once, read by downstream. Key = content hash.</div>
-      <div class="c-badge">10B × 100KB ≈ 1 PB → gzip 100 TB</div>
-      <div class="c-note">Tiered: Standard → IA → Glacier for old.</div>
-    </div>
-    <div class="comp t-cassandra">
-      <span class="c-eyebrow">URL metadata</span>
-      <div class="c-name">Cassandra</div>
-      <div class="c-detail">url · content_hash · status · next_crawl_time · recrawl_interval · etag</div>
-      <div class="c-badge">PK (domain, crawl_day), CK last_crawl_time DESC</div>
-      <div class="c-note">Compound key = no oversized partitions + bounded cron scan. Eventual consistency.</div>
-    </div>
-    <div class="comp t-out">
-      <span class="c-eyebrow">Extensibility hook</span>
-      <div class="newtag">NEW</div>
-      <div class="c-name">"crawled-pages" Kafka topic</div>
-      <div class="c-detail">{ url, content_hash, s3_path }. Independent consumer groups.</div>
-      <div class="c-badge">Indexer · Ranking · NLP</div>
-      <div class="c-note">New processors added without touching crawl path.</div>
-    </div>
-  </div>
-
-  <hr class="divider">
-
-  <!-- RE-CRAWL -->
-  <div class="phase-label" style="margin-top:8px;">Re-crawl Scheduler (adaptive)</div>
-  <div class="row row-center" style="gap:12px; align-items:stretch;">
-    <div class="comp t-cron" style="width:260px;">
-      <span class="c-eyebrow">Schedule source</span>
-      <div class="c-name">Cassandra (next_crawl_time)</div>
-      <div class="c-detail">Source of truth. Updated by workers post-crawl.</div>
-      <div class="c-badge">Adaptive: changed→÷2, unchanged→×2</div>
-      <div class="c-note">Floor = Cache-Control max-age. Signals: SHA-256 diff, domain type, inbound links.</div>
-    </div>
-    <div class="arrow-h"><div class="ah-line"></div><div class="ah-head"></div></div>
-    <div class="comp t-cron" style="width:250px;">
-      <span class="c-eyebrow">Scheduler bridge</span>
-      <div class="c-name">Cron (every 5 min)</div>
-      <div class="c-detail">Scans (domain, current_time_bucket) only, URLs due in next 1h. Never full table scan.</div>
-      <div class="c-badge">Bounded partition scan</div>
-      <div class="c-note">Cassandra = future schedule; Kafka = ready NOW; cron = bridge.</div>
-    </div>
-    <div class="arrow-h"><div class="ah-line"></div><div class="ah-head"></div></div>
-    <div class="comp t-queue" style="width:200px;">
-      <span class="c-eyebrow">Re-inject</span>
-      <div class="c-name">Kafka Frontier</div>
-      <div class="c-detail">Due URLs → priority topic. Workers re-crawl.</div>
-      <div class="c-badge">Only ready-NOW URLs</div>
-    </div>
-  </div>
-
-  <hr class="divider">
-
-  <div class="feedback-bar">
-    <span class="fb-arrow">↑</span>
-    <span>Feedback loop: worker extracts new URLs → dedup + trap gate → priority frontier → next worker crawls → discovers more URLs</span>
-    <span class="fb-arrow">↑</span>
-  </div>
-
-  <hr class="divider">
-
-  <!-- DECISIONS -->
-  <div class="phase-label" style="margin-top:8px;">Key Design Decisions — Interview Talking Points</div>
-  <div class="callout-row">
-    <div class="callout"><div class="cl-title">Partition strategy</div><div class="cl-q">Why URL hash, not domain?</div><div class="cl-a"><strong>Domain → skew.</strong> nytimes 10M URLs drowns one worker. URL hash → even. Politeness → centralized Redis Lua.</div></div>
-    <div class="callout"><div class="cl-title">Politeness</div><div class="cl-q">Why Lua, not a lock?</div><div class="cl-a"><strong>Read-compare-write stays in Redis.</strong> No external work in critical section → atomic via single-thread. Lock only when it leaves Redis.</div></div>
-    <div class="callout"><div class="cl-title">Cassandra PK</div><div class="cl-q">Why (domain, crawl_day)?</div><div class="cl-a"><strong>domain alone → 2GB partition</strong> (max ~100MB). Time-bucket splits it + enables bounded cron scan.</div></div>
-    <div class="callout"><div class="cl-title">Consistency</div><div class="cl-q">Why eventual / AP?</div><div class="cl-a"><strong>Stale read = one redundant fetch,</strong> absorbed by content dedup. Consistency need = cost of stale read, not size.</div></div>
-    <div class="callout"><div class="cl-title">Re-crawl</div><div class="cl-q">Why Cassandra + cron, not SQS timeout?</div><div class="cl-a"><strong>Queue = NOW; Cassandra = future.</strong> Visibility timeout is for retry; scheduling with it = a storage system.</div></div>
-    <div class="callout"><div class="cl-title">Content dedup</div><div class="cl-q">Why SHA-256 + SimHash?</div><div class="cl-a"><strong>SHA-256 = exact only.</strong> Same article + different chrome → SimHash near-dup via Hamming distance.</div></div>
-  </div>
-
-  <hr class="divider">
-
-  <div class="legend">
-    <div class="legend-item"><div class="legend-dot" style="background:#3a3a6a;"></div>Entry / Control</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#5a3a8e;"></div>Dedup</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#8e3060;"></div>Kafka / Frontier</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#1e6a3a;"></div>Workers</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#7a3a9a;"></div>Render pool</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#c0392b;"></div>Redis</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#1e5a7a;"></div>Cassandra</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#7a6010;"></div>S3</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#2a7a5a;"></div>Output topic</div>
-    <div class="legend-item"><div class="legend-dot" style="background:#1e4a6a;"></div>Scheduler</div>
-  </div>
-
-</div>
-
 </body>
 </html>
