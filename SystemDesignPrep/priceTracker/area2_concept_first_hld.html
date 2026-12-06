@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Area 2: Web Crawler & Scraping — Concept-First HLD Comparison</title>
+<style>
+  body { background: #0d1117; color: #c9d1d9; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 20px; }
+  h1 { color: #fff; text-align: center; font-size: 18px; margin-bottom: 2px; }
+  .subtitle { text-align: center; color: #555; font-size: 11px; margin-bottom: 18px; }
+  .diagram-row { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
+  .diagram-card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; flex: 1; min-width: 420px; max-width: 540px; }
+  .diagram-card h2 { font-size: 13px; margin: 0 0 4px 0; }
+  .diagram-card .metrics { font-size: 9px; color: #81c784; margin-bottom: 10px; }
+  .comparison-table { width: 100%; border-collapse: collapse; margin-top: 16px; background: #161b22; border: 1px solid #30363d; border-radius: 6px; overflow: hidden; }
+  .comparison-table th { background: #1c2128; color: #fff; font-size: 10px; padding: 7px 8px; text-align: left; border-bottom: 1px solid #30363d; }
+  .comparison-table td { font-size: 9px; padding: 6px 8px; border-bottom: 1px solid #21262d; vertical-align: top; }
+  .comparison-table tr:last-child td { border-bottom: none; }
+  .tag-shared { background: #1f3d1f; color: #81c784; font-size: 8px; padding: 1px 5px; border-radius: 3px; font-weight: bold; }
+  .tag-unique { background: #3d1f1f; color: #ef9a9a; font-size: 8px; padding: 1px 5px; border-radius: 3px; font-weight: bold; }
+  .tag-similar { background: #1f2d3d; color: #90caf9; font-size: 8px; padding: 1px 5px; border-radius: 3px; font-weight: bold; }
+  .bottom-panel { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px; margin-top: 12px; }
+  .bottom-panel h3 { font-size: 12px; color: #fff; margin: 0 0 8px 0; }
+  .bottom-panel p, .bottom-panel li { font-size: 9px; line-height: 1.5; }
+  .bottom-panel ul { padding-left: 16px; margin: 4px 0; }
+  .evolution { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+  .evo-step { font-size: 8px; padding: 3px 8px; border-radius: 4px; }
+  .evo-arrow { color: #555; font-size: 10px; }
+</style>
+</head>
+<body>
+
+<h1>Area 2: Web Crawler &amp; Scraping — Concept-First HLD Comparison</h1>
+<div class="subtitle">Three products from one crawl engine · Shared DNA highlighted green · Unique components highlighted red · Similar-but-different highlighted blue</div>
+
+<!-- Three architecture diagrams side by side -->
+<div class="diagram-row">
+
+<!-- 1. Generic Web Crawler -->
+<div class="diagram-card">
+  <h2 style="color:#4CAF50;">① Generic Web Crawler</h2>
+  <div class="metrics">10B pages · 10K–400K pages/sec · ~250 servers · 1 PB raw → 100 TB gzip · No user-facing reads</div>
+  <svg viewBox="0 0 500 340" xmlns="http://www.w3.org/2000/svg" style="width:100%;">
+    <defs>
+      <marker id="aG1" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#4CAF50"/></marker>
+      <marker id="aP1" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#ab47bc"/></marker>
+      <marker id="aT1" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#00ACC1"/></marker>
+    </defs>
+
+    <!-- Scheduler (background job) -->
+    <rect x="10" y="20" width="90" height="40" rx="6" fill="#150f20" stroke="#ab47bc" stroke-width="1.5" stroke-dasharray="6,3"/>
+    <circle cx="30" cy="34" r="7" fill="none" stroke="#ab47bc" stroke-width="1.2"/><circle cx="30" cy="34" r="2.5" fill="#ab47bc"/>
+    <text x="50" y="37" fill="#fff" font-size="8" font-weight="bold">Scheduler</text>
+    <text x="15" y="54" fill="#8b949e" font-size="7">Cassandra scan</text>
+
+    <!-- Arrow: Scheduler → Frontier Queue -->
+    <line x1="100" y1="40" x2="130" y2="40" stroke="#ab47bc" stroke-width="1.2" marker-end="url(#aP1)"/>
+
+    <!-- Frontier Queue (Kafka) -->
+    <polygon points="150,22 260,22 240,58 130,58" fill="#0f1a1f" stroke="#00ACC1" stroke-width="1.5"/>
+    <text x="162" y="38" fill="#fff" font-size="8" font-weight="bold">Frontier (Kafka)</text>
+    <text x="148" y="50" fill="#8b949e" font-size="7">hi / normal / low / render</text>
+
+    <!-- Arrow: Frontier → Crawler -->
+    <line x1="260" y1="40" x2="290" y2="40" stroke="#00ACC1" stroke-width="1.2" marker-end="url(#aT1)"/>
+
+    <!-- Crawler Workers -->
+    <rect x="295" y="20" width="85" height="40" rx="6" fill="#131f13" stroke="#4CAF50" stroke-width="1.5"/>
+    <line x1="302" y1="30" x2="318" y2="30" stroke="#4CAF50" stroke-width="1" opacity="0.5"/>
+    <line x1="302" y1="35" x2="318" y2="35" stroke="#4CAF50" stroke-width="1" opacity="0.5"/>
+    <line x1="302" y1="40" x2="318" y2="40" stroke="#4CAF50" stroke-width="1" opacity="0.5"/>
+    <text x="323" y="37" fill="#fff" font-size="8" font-weight="bold">Crawler</text>
+    <text x="300" y="54" fill="#8b949e" font-size="7">×250, 100-400 conns</text>
+
+    <!-- Arrow: Crawler → Web -->
+    <line x1="380" y1="40" x2="420" y2="40" stroke="#4CAF50" stroke-width="1.2" marker-end="url(#aG1)"/>
+    <text x="423" y="37" fill="#c9d1d9" font-size="8">🌐 Web</text>
+
+    <!-- Politeness (Redis Lua) -->
+    <polygon points="195,85 235,75 275,85 235,95" fill="#1f1f10" stroke="#F9A825" stroke-width="1.2"/>
+    <text x="204" y="88" fill="#fff" font-size="7" font-weight="bold">Politeness</text>
+    <text x="208" y="97" fill="#8b949e" font-size="6">Redis Lua</text>
+    <line x1="337" y1="60" x2="337" y2="78" stroke="#F9A825" stroke-width="0.8" stroke-dasharray="3,2"/>
+    <line x1="337" y1="78" x2="275" y2="85" stroke="#F9A825" stroke-width="0.8" stroke-dasharray="3,2"/>
+
+    <!-- URL Dedup (Bloom) -->
+    <polygon points="80,95 120,85 160,95 120,105" fill="#1f1018" stroke="#d81b60" stroke-width="1.2"/>
+    <text x="93" y="97" fill="#fff" font-size="7" font-weight="bold">Bloom</text>
+    <text x="88" y="107" fill="#8b949e" font-size="6">URL dedup</text>
+
+    <!-- Storage: S3 -->
+    <g transform="translate(130,135)">
+      <rect x="0" y="12" width="80" height="40" fill="#1a1020" stroke="#8E24AA" stroke-width="1.5"/>
+      <ellipse cx="40" cy="12" rx="40" ry="12" fill="#1a1020" stroke="#8E24AA" stroke-width="1.5"/>
+      <path d="M 0,52 A 40,12 0 0,0 80,52" fill="none" stroke="#8E24AA" stroke-width="1.5"/>
+      <text x="18" y="38" fill="#fff" font-size="8" font-weight="bold">S3</text>
+      <text x="8" y="48" fill="#8b949e" font-size="7">Raw HTML blobs</text>
+    </g>
+
+    <!-- Storage: Cassandra -->
+    <g transform="translate(260,135)">
+      <rect x="0" y="12" width="100" height="40" fill="#1a1020" stroke="#8E24AA" stroke-width="1.5"/>
+      <ellipse cx="50" cy="12" rx="50" ry="12" fill="#1a1020" stroke="#8E24AA" stroke-width="1.5"/>
+      <path d="M 0,52 A 50,12 0 0,0 100,52" fill="none" stroke="#8E24AA" stroke-width="1.5"/>
+      <text x="14" y="36" fill="#fff" font-size="8" font-weight="bold">Cassandra</text>
+      <text x="8" y="48" fill="#8b949e" font-size="7">Metadata + schedule</text>
+    </g>
+
+    <!-- Arrows to storage -->
+    <line x1="337" y1="60" x2="310" y2="147" stroke="#4CAF50" stroke-width="1" marker-end="url(#aG1)"/>
+    <line x1="337" y1="60" x2="170" y2="147" stroke="#4CAF50" stroke-width="1" marker-end="url(#aG1)"/>
+
+    <!-- Output topic -->
+    <polygon points="145,220 285,220 265,250 125,250" fill="#0f1a1f" stroke="#00ACC1" stroke-width="1.5"/>
+    <text x="147" y="237" fill="#fff" font-size="8" font-weight="bold">crawled-pages (Kafka)</text>
+    <text x="150" y="248" fill="#8b949e" font-size="7">→ indexer, NLP, analytics</text>
+
+    <line x1="310" y1="187" x2="285" y2="225" stroke="#00ACC1" stroke-width="1" marker-end="url(#aT1)"/>
+
+    <!-- Label -->
+    <rect x="10" y="275" width="480" height="55" rx="4" fill="#0f1a1f" stroke="#30363d" stroke-width="0.5"/>
+    <text x="20" y="290" fill="#81c784" font-size="8" font-weight="bold">Key trait: No user-facing read path</text>
+    <text x="20" y="302" fill="#8b949e" font-size="7.5">Write-only system. Output is a Kafka topic for downstream consumers.</text>
+    <text x="20" y="314" fill="#8b949e" font-size="7.5">All complexity is in the crawl loop: frontier → fetch → dedup → store → reschedule.</text>
+    <text x="20" y="325" fill="#F9A825" font-size="7.5">Architecture weight: 100% write path</text>
+  </svg>
+</div>
+
+<!-- 2. Price Tracker -->
+<div class="diagram-card">
+  <h2 style="color:#2196F3;">② Price Tracker (CamelCamelCamel)</h2>
+  <div class="metrics">500M products · 1M extension users · <500ms chart queries · <1 hr notification SLA · TimescaleDB</div>
+  <svg viewBox="0 0 500 340" xmlns="http://www.w3.org/2000/svg" style="width:100%;">
+    <defs>
+      <marker id="aG2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#4CAF50"/></marker>
+      <marker id="aB2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#42a5f5"/></marker>
+      <marker id="aP2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#ab47bc"/></marker>
+      <marker id="aT2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#00ACC1"/></marker>
+    </defs>
+
+    <!-- Channel A: Chrome Extension -->
+    <rect x="5" y="10" width="82" height="36" rx="6" fill="#131d2b" stroke="#2196F3" stroke-width="1.5"/>
+    <text x="12" y="27" fill="#fff" font-size="7" font-weight="bold">Chrome Ext</text>
+    <text x="12" y="38" fill="#81c784" font-size="6">1M users (free)</text>
+
+    <!-- Channel B: Crawler path (below) -->
+    <rect x="5" y="195" width="70" height="34" rx="6" fill="#150f20" stroke="#ab47bc" stroke-width="1.5" stroke-dasharray="6,3"/>
+    <text x="12" y="211" fill="#fff" font-size="7" font-weight="bold">Scheduler</text>
+    <text x="10" y="223" fill="#8b949e" font-size="6">Priority tiers</text>
+
+    <polygon points="100,197 190,197 175,227 85,227" fill="#0f1a1f" stroke="#00ACC1" stroke-width="1.2"/>
+    <text x="102" y="213" fill="#fff" font-size="7" font-weight="bold">Frontier Q</text>
+    <text x="102" y="223" fill="#8b949e" font-size="6">+verification</text>
+
+    <line x1="75" y1="212" x2="85" y2="212" stroke="#ab47bc" stroke-width="1" marker-end="url(#aP2)"/>
+
+    <rect x="200" y="195" width="70" height="34" rx="6" fill="#131f13" stroke="#4CAF50" stroke-width="1.5"/>
+    <text x="210" y="215" fill="#fff" font-size="7" font-weight="bold">Crawler</text>
+
+    <line x1="190" y1="212" x2="200" y2="212" stroke="#00ACC1" stroke-width="1" marker-end="url(#aT2)"/>
+
+    <text x="280" y="210" fill="#c9d1d9" font-size="7">🛒 Amazon</text>
+    <line x1="270" y1="212" x2="278" y2="212" stroke="#4CAF50" stroke-width="1" marker-end="url(#aG2)"/>
+
+    <!-- Both channels → Price Update Service -->
+    <rect x="120" y="55" width="105" height="40" rx="6" fill="#131f13" stroke="#4CAF50" stroke-width="1.5"/>
+    <text x="128" y="72" fill="#fff" font-size="7" font-weight="bold">Price Update Svc</text>
+    <text x="128" y="84" fill="#ef9a9a" font-size="6">Validation logic</text>
+
+    <line x1="87" y1="37" x2="120" y2="62" stroke="#4CAF50" stroke-width="1" marker-end="url(#aG2)"/>
+    <text x="82" y="48" fill="#8b949e" font-size="6" font-style="italic">POST price</text>
+
+    <line x1="235" y1="195" x2="195" y2="95" stroke="#4CAF50" stroke-width="1" marker-end="url(#aG2)"/>
+    <text x="220" y="145" fill="#8b949e" font-size="6" font-style="italic" transform="rotate(-55,230,145)">crawled price</text>
+
+    <!-- TimescaleDB -->
+    <g transform="translate(275,42)">
+      <rect x="0" y="10" width="100" height="38" fill="#1a1020" stroke="#8E24AA" stroke-width="1.5"/>
+      <ellipse cx="50" cy="10" rx="50" ry="10" fill="#1a1020" stroke="#8E24AA" stroke-width="1.5"/>
+      <path d="M 0,48 A 50,10 0 0,0 100,48" fill="none" stroke="#8E24AA" stroke-width="1.5"/>
+      <text x="10" y="34" fill="#fff" font-size="7" font-weight="bold">TimescaleDB</text>
+      <text x="10" y="44" fill="#8b949e" font-size="6">Prices (time-series)</text>
+    </g>
+    <line x1="225" y1="75" x2="275" y2="68" stroke="#4CAF50" stroke-width="1" marker-end="url(#aG2)"/>
+
+    <!-- Postgres -->
+    <g transform="translate(275,110)">
+      <rect x="0" y="10" width="100" height="38" fill="#1a1020" stroke="#8E24AA" stroke-width="1.5"/>
+      <ellipse cx="50" cy="10" rx="50" ry="10" fill="#1a1020" stroke="#8E24AA" stroke-width="1.5"/>
+      <path d="M 0,48 A 50,10 0 0,0 100,48" fill="none" stroke="#8E24AA" stroke-width="1.5"/>
+      <text x="10" y="32" fill="#fff" font-size="7" font-weight="bold">Postgres</text>
+      <text x="10" y="42" fill="#8b949e" font-size="6">Products, Subs, Users</text>
+    </g>
+
+    <!-- Read path: Client → API GW → Price History Svc → TimescaleDB -->
+    <rect x="5" y="60" width="60" height="30" rx="6" fill="#131d2b" stroke="#2196F3" stroke-width="1.2"/>
+    <text x="13" y="78" fill="#fff" font-size="7" font-weight="bold">Client</text>
+
+    <line x1="65" y1="75" x2="120" y2="75" stroke="#42a5f5" stroke-width="1" marker-end="url(#aB2)"/>
+    <text x="72" y="70" fill="#42a5f5" font-size="6" font-style="italic">GET /price</text>
+
+    <!-- CDC / notification path -->
+    <polygon points="165,115 275,115 260,140 150,140" fill="#0f1a1f" stroke="#00ACC1" stroke-width="1.2"/>
+    <text x="168" y="130" fill="#fff" font-size="7" font-weight="bold">Kafka (CDC)</text>
+
+    <line x1="325" y1="100" x2="275" y2="120" stroke="#00ACC1" stroke-width="0.8" marker-end="url(#aT2)"/>
+    <text x="288" y="108" fill="#8b949e" font-size="6" font-style="italic">WAL</text>
+
+    <rect x="120" y="150" width="95" height="32" rx="6" fill="#150f20" stroke="#ab47bc" stroke-width="1.5" stroke-dasharray="6,3"/>
+    <text x="128" y="166" fill="#fff" font-size="7" font-weight="bold">Price Change Wkr</text>
+    <text x="128" y="177" fill="#8b949e" font-size="6">Match subscriptions</text>
+
+    <line x1="210" y1="140" x2="175" y2="150" stroke="#ab47bc" stroke-width="1" marker-end="url(#aP2)"/>
+
+    <text x="30" y="170" fill="#ef9a9a" font-size="8">📧 Email</text>
+    <line x1="120" y1="166" x2="78" y2="166" stroke="#ab47bc" stroke-width="1" marker-end="url(#aP2)"/>
+
+    <!-- Bottom label -->
+    <rect x="5" y="250" width="490" height="82" rx="4" fill="#0f1a1f" stroke="#30363d" stroke-width="0.5"/>
+    <text x="15" y="265" fill="#81c784" font-size="8" font-weight="bold">Key trait: Two input channels + user-facing read + notification</text>
+    <text x="15" y="278" fill="#ef9a9a" font-size="7.5">UNIQUE: Chrome extension as crowd-sourced data collection (no other Area 2 system has this)</text>
+    <text x="15" y="290" fill="#ef9a9a" font-size="7.5">UNIQUE: Trust-but-verify validation layer for untrusted client data</text>
+    <text x="15" y="302" fill="#90caf9" font-size="7.5">SIMILAR: CDC → Kafka notification pipeline (same spine as News Aggregator, different consumer)</text>
+    <text x="15" y="314" fill="#90caf9" font-size="7.5">SIMILAR: Scheduler + frontier queue (same as Generic Crawler, but bounded + priority-tiered)</text>
+    <text x="15" y="326" fill="#F9A825" font-size="7.5">Architecture weight: ~50% write path, ~30% read/serving, ~20% notification</text>
+  </svg>
+</div>
+
+</div>
+
+<!-- News Aggregator - full width below -->
+<div class="diagram-row">
+<div class="diagram-card" style="max-width: 720px;">
+  <h2 style="color:#FF9800;">③ News Aggregator (Google News)</h2>
+  <div class="metrics">5K publishers · 100M DAU (500M spike) · 10,000:1 read:write · <200ms feed latency · ~1/sec write QPS</div>
+  <svg viewBox="0 0 680 310" xmlns="http://www.w3.org/2000/svg" style="width:100%;">
+    <defs>
+      <marker id="aG3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#4CAF50"/></marker>
+      <marker id="aB3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#42a5f5"/></marker>
+      <marker id="aP3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#ab47bc"/></marker>
+      <marker id="aT3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#00ACC1"/></marker>
+      <marker id="aO3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#FF9800"/></marker>
+    </defs>
+
+    <!-- Three ingestion mechanisms -->
+    <rect x="5" y="10" width="85" height="30" rx="5" fill="#150f20" stroke="#ab47bc" stroke-width="1.2" stroke-dasharray="5,3"/>
+    <text x="12" y="28" fill="#fff" font-size="7" font-weight="bold">RSS Pollers</text>
+    <text x="12" y="38" fill="#8b949e" font-size="6">Tiered: 5m/30m/3h</text>
+
+    <rect x="5" y="52" width="85" height="30" rx="5" fill="#131f13" stroke="#4CAF50" stroke-width="1.2"/>
+    <text x="12" y="69" fill="#fff" font-size="7" font-weight="bold">Webhooks</text>
+    <text x="12" y="80" fill="#81c784" font-size="6">Seconds latency</text>
+
+    <rect x="5" y="94" width="85" height="30" rx="5" fill="#131f13" stroke="#4CAF50" stroke-width="1.2"/>
+    <text x="12" y="112" fill="#fff" font-size="7" font-weight="bold">Web Scraper</text>
+    <text x="12" y="122" fill="#8b949e" font-size="6">Fallback only</text>
+
+    <!-- Ingestion Service -->
+    <rect x="120" y="38" width="110" height="55" rx="6" fill="#131f13" stroke="#4CAF50" stroke-width="1.5"/>
+    <line x1="128" y1="50" x2="144" y2="50" stroke="#4CAF50" stroke-width="1" opacity="0.5"/>
+    <line x1="128" y1="55" x2="144" y2="55" stroke="#4CAF50" stroke-width="1" opacity="0.5"/>
+    <text x="150" y="56" fill="#fff" font-size="8" font-weight="bold">Ingestion Svc</text>
+    <text x="128" y="68" fill="#8b949e" font-size="6">SHA-256 + Bloom dedup</text>
+    <text x="128" y="78" fill="#8b949e" font-size="6">Category + region tag</text>
+    <text x="128" y="88" fill="#8b949e" font-size="6">Thumbnail → S3</text>
+
+    <line x1="90" y1="25" x2="120" y2="52" stroke="#4CAF50" stroke-width="1" marker-end="url(#aG3)"/>
+    <line x1="90" y1="67" x2="120" y2="65" stroke="#4CAF50" stroke-width="1" marker-end="url(#aG3)"/>
+    <line x1="90" y1="109" x2="120" y2="80" stroke="#4CAF50" stroke-width="1" marker-end="url(#aG3)"/>
+
+    <!-- Bloom filter diamond -->
+    <polygon points="175,120 210,110 245,120 210,130" fill="#1f1018" stroke="#d81b60" stroke-width="1.2"/>
+    <text x="190" y="123" fill="#fff" font-size="6" font-weight="bold">Bloom</text>
+
+    <!-- Postgres (source of truth) -->
+    <g transform="translate(260,30)">
+      <rect x="0" y="10" width="90" height="38" fill="#1a1020" stroke="#8E24AA" stroke-width="1.5"/>
+      <ellipse cx="45" cy="10" rx="45" ry="10" fill="#1a1020" stroke="#8E24AA" stroke-width="1.5"/>
+      <path d="M 0,48 A 45,10 0 0,0 90,48" fill="none" stroke="#8E24AA" stroke-width="1.5"/>
+      <text x="12" y="32" fill="#fff" font-size="7" font-weight="bold">Postgres</text>
+      <text x="8" y="43" fill="#8b949e" font-size="6">Articles (SoT)</text>
+    </g>
+    <line x1="230" y1="65" x2="260" y2="58" stroke="#4CAF50" stroke-width="1" marker-end="url(#aG3)"/>
+    <text x="232" y="58" fill="#8b949e" font-size="6" font-style="italic">INSERT</text>
+
+    <!-- CDC: Debezium → Kafka -->
+    <rect x="280" y="95" width="68" height="28" rx="4" fill="#150f20" stroke="#ab47bc" stroke-width="1" stroke-dasharray="5,3"/>
+    <text x="288" y="112" fill="#fff" font-size="7" font-weight="bold">Debezium</text>
+    <line x1="305" y1="78" x2="310" y2="95" stroke="#ab47bc" stroke-width="0.8" marker-end="url(#aP3)"/>
+    <text x="312" y="88" fill="#8b949e" font-size="6" font-style="italic">WAL</text>
+
+    <polygon points="380,93 490,93 475,125 365,125" fill="#0f1a1f" stroke="#00ACC1" stroke-width="1.5"/>
+    <text x="387" y="109" fill="#fff" font-size="8" font-weight="bold">Kafka: article-events</text>
+    <text x="390" y="120" fill="#8b949e" font-size="6">Multiple consumer groups</text>
+    <line x1="348" y1="109" x2="365" y2="109" stroke="#00ACC1" stroke-width="1" marker-end="url(#aT3)"/>
+
+    <!-- Consumer Group A: Feed Gen Worker → Redis -->
+    <rect x="395" y="145" width="90" height="30" rx="5" fill="#150f20" stroke="#ab47bc" stroke-width="1.2" stroke-dasharray="5,3"/>
+    <text x="403" y="163" fill="#fff" font-size="7" font-weight="bold">Feed Gen Wkr</text>
+    <line x1="430" y1="125" x2="430" y2="145" stroke="#ab47bc" stroke-width="1" marker-end="url(#aP3)"/>
+
+    <polygon points="530,148 570,138 610,148 570,158" fill="#1f1f10" stroke="#F9A825" stroke-width="1.5"/>
+    <text x="541" y="151" fill="#fff" font-size="7" font-weight="bold">Redis</text>
+    <text x="520" y="170" fill="#8b949e" font-size="6">ZSET feed:{region}</text>
+    <line x1="485" y1="160" x2="530" y2="150" stroke="#ab47bc" stroke-width="1" marker-end="url(#aP3)"/>
+    <text x="490" y="153" fill="#8b949e" font-size="6" font-style="italic">ZADD</text>
+
+    <!-- Consumer Group B: ES Indexer → Elasticsearch -->
+    <rect x="395" y="190" width="90" height="30" rx="5" fill="#150f20" stroke="#ab47bc" stroke-width="1.2" stroke-dasharray="5,3"/>
+    <text x="403" y="208" fill="#fff" font-size="7" font-weight="bold">ES Index Wkr</text>
+    <line x1="450" y1="125" x2="450" y2="190" stroke="#ab47bc" stroke-width="1" marker-end="url(#aP3)"/>
+
+    <polygon points="530,193 570,183 610,193 570,203" fill="#1f1f10" stroke="#F9A825" stroke-width="1.5"/>
+    <text x="548" y="196" fill="#fff" font-size="7" font-weight="bold">ES</text>
+    <text x="527" y="215" fill="#8b949e" font-size="6">Article search</text>
+    <line x1="485" y1="205" x2="530" y2="195" stroke="#ab47bc" stroke-width="1" marker-end="url(#aP3)"/>
+
+    <!-- Read path: Client → API GW → Feed Service → Redis -->
+    <rect x="420" y="10" width="55" height="30" rx="6" fill="#131d2b" stroke="#2196F3" stroke-width="1.2"/>
+    <text x="428" y="28" fill="#fff" font-size="7" font-weight="bold">Client</text>
+
+    <polygon points="508,10 538,18 538,32 508,40 478,32 478,18" fill="#1f1a10" stroke="#FF9800" stroke-width="1.2"/>
+    <text x="489" y="28" fill="#fff" font-size="7" font-weight="bold">GW</text>
+
+    <rect x="558" y="10" width="85" height="35" rx="6" fill="#0f1525" stroke="#1976D2" stroke-width="1.5"/>
+    <text x="566" y="27" fill="#fff" font-size="7" font-weight="bold">Feed Service</text>
+    <text x="566" y="38" fill="#8b949e" font-size="6">Category filter</text>
+
+    <line x1="475" y1="25" x2="478" y2="25" stroke="#42a5f5" stroke-width="1" marker-end="url(#aB3)"/>
+    <line x1="538" y1="25" x2="558" y2="25" stroke="#42a5f5" stroke-width="1" marker-end="url(#aB3)"/>
+    <line x1="600" y1="45" x2="590" y2="138" stroke="#42a5f5" stroke-width="1.2" marker-end="url(#aB3)"/>
+    <text x="602" y="85" fill="#42a5f5" font-size="6" font-style="italic">ZREVRANGE</text>
+
+    <!-- Fallback to Postgres -->
+    <line x1="580" y1="45" x2="340" y2="58" stroke="#FF9800" stroke-width="1" stroke-dasharray="5,3" marker-end="url(#aO3)"/>
+    <text x="420" y="52" fill="#FF9800" font-size="6" font-style="italic">fallback</text>
+
+    <!-- Bottom label -->
+    <rect x="5" y="240" width="670" height="62" rx="4" fill="#0f1a1f" stroke="#30363d" stroke-width="0.5"/>
+    <text x="15" y="255" fill="#81c784" font-size="8" font-weight="bold">Key trait: Extreme read:write ratio — entire architecture serves the read path</text>
+    <text x="15" y="268" fill="#ef9a9a" font-size="7.5">UNIQUE: Pre-computed Redis feeds per region (not per-product point lookups like Price Tracker)</text>
+    <text x="15" y="280" fill="#ef9a9a" font-size="7.5">UNIQUE: Multiple Kafka consumer groups from same CDC topic (feed gen + ES indexer independently)</text>
+    <text x="15" y="292" fill="#90caf9" font-size="7.5">SIMILAR: CDC → Kafka spine (same as Price Tracker, but feeds derived stores instead of notifications)</text>
+    <text x="15" y="304" fill="#F9A825" font-size="7.5">Architecture weight: ~15% write path, ~85% read/serving path</text>
+  </svg>
+</div>
+</div>
+
+<!-- Comparison table -->
+<table class="comparison-table">
+  <tr>
+    <th style="width:15%;">Layer</th>
+    <th style="width:28%;">Generic Crawler</th>
+    <th style="width:28%;">Price Tracker</th>
+    <th style="width:29%;">News Aggregator</th>
+  </tr>
+  <tr>
+    <td style="color:#fff; font-weight:bold;">Collection<br/>(Write Path)</td>
+    <td>Scheduler → Kafka frontier → Crawler workers → Web<br/><span class="tag-shared">SHARED</span> Crawl loop pattern</td>
+    <td><span class="tag-unique">UNIQUE</span> Two channels: Chrome extension (passive crowd) + server-side crawler (active, priority-tiered)<br/><span class="tag-unique">UNIQUE</span> Trust-but-verify validation</td>
+    <td><span class="tag-unique">UNIQUE</span> Three mechanisms: RSS pollers (tiered) + webhooks (push) + web scraper (fallback)<br/><span class="tag-shared">SHARED</span> Bloom filter dedup</td>
+  </tr>
+  <tr>
+    <td style="color:#fff; font-weight:bold;">Storage</td>
+    <td>S3 (HTML blobs) + Cassandra (metadata + schedule)<br/><span class="tag-shared">SHARED</span> Write-optimized</td>
+    <td><span class="tag-unique">UNIQUE</span> TimescaleDB (prices as time-series) + Postgres (relational CRUD)<br/>Two DBs split by access pattern</td>
+    <td>Postgres (articles, source of truth)<br/><span class="tag-unique">UNIQUE</span> Redis sorted sets (derived read store) + Elasticsearch (search)</td>
+  </tr>
+  <tr>
+    <td style="color:#fff; font-weight:bold;">Serving<br/>(Read Path)</td>
+    <td>None — no user-facing reads<br/>Downstream reads from Kafka output topic</td>
+    <td>API → Price History Svc → TimescaleDB<br/><span class="tag-similar">SIMILAR</span> Point lookup + time-series aggregation</td>
+    <td>API → Feed Svc → Redis ZREVRANGE<br/><span class="tag-unique">UNIQUE</span> Pre-computed ranked feed, Postgres as fallback only</td>
+  </tr>
+  <tr>
+    <td style="color:#fff; font-weight:bold;">Downstream /<br/>Notification</td>
+    <td><code>crawled-pages</code> Kafka topic<br/>Generic fan-out to consumers</td>
+    <td><span class="tag-similar">SIMILAR</span> CDC → Kafka → Price Change Worker → match subscriptions → email</td>
+    <td><span class="tag-similar">SIMILAR</span> CDC → Kafka → Feed Gen (Redis ZADD) + ES Indexer<br/>Two independent consumer groups</td>
+  </tr>
+  <tr>
+    <td style="color:#fff; font-weight:bold;">Architecture<br/>Weight</td>
+    <td style="color:#F9A825;">100% write path</td>
+    <td style="color:#F9A825;">~50% write, ~30% read, ~20% notification</td>
+    <td style="color:#F9A825;">~15% write, ~85% read/serving</td>
+  </tr>
+</table>
+
+<!-- Bottom panel: recurring patterns -->
+<div class="bottom-panel">
+  <h3>Recurring Pattern: CDC as the Architectural Spine</h3>
+  <p>Both Price Tracker and News Aggregator use the identical pattern: <strong>write to source-of-truth DB → CDC (Debezium/WAL) → Kafka topic → independent consumer groups update derived stores</strong>. The only difference is what the consumers do:</p>
+  <ul>
+    <li><strong>Price Tracker:</strong> Consumer matches price changes against subscription thresholds → triggers email notifications</li>
+    <li><strong>News Aggregator:</strong> Consumer A updates Redis sorted sets (feed cache), Consumer B indexes into Elasticsearch (search)</li>
+  </ul>
+  <p>This same CDC spine appears in: Payment System (Area 11), Ad Click Aggregation (Area 10), Tinder profile sync (Area 18).</p>
+
+  <h3 style="margin-top: 12px;">Design Evolution (all three systems)</h3>
+  <div class="evolution">
+    <span class="evo-step" style="background:#3d1f1f; color:#ef9a9a;">V1: Naive crawl-everything + polling cron</span>
+    <span class="evo-arrow">→</span>
+    <span class="evo-step" style="background:#1f2d3d; color:#90caf9;">V2: Priority tiers + event-driven notification</span>
+    <span class="evo-arrow">→</span>
+    <span class="evo-step" style="background:#1f3d1f; color:#81c784;">V3: Crowd-sourced/multi-channel collection + CDC + specialized storage</span>
+  </div>
+</div>
+
+</body>
+</html>
