@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Social Media Feed (FB + Instagram) — HLD</title>
+<style>
+  body { margin: 0; background: #0d1117; display: flex; justify-content: center; padding: 20px; }
+  svg { max-width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1850 1400" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+
+  <defs>
+    <marker id="aG" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#4CAF50"/></marker>
+    <marker id="aB" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#42a5f5"/></marker>
+    <marker id="aP" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#ab47bc"/></marker>
+    <marker id="aO" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#FF9800"/></marker>
+    <marker id="aTeal" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0,0 10,3.5 0,7" fill="#00ACC1"/></marker>
+  </defs>
+
+  <!-- ============================================================ -->
+  <!-- TITLE                                                        -->
+  <!-- ============================================================ -->
+  <text x="925" y="30" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">Social Media Feed (FB + Instagram Combined) — Final Architecture</text>
+  <text x="925" y="48" text-anchor="middle" fill="#555" font-size="10">2B users · 200M DAU · ~3.5K write QPS · ~20K–100K read QPS · &lt;500ms feed · 1–2 min staleness · Availability >> Consistency</text>
+
+  <!-- ============================================================ -->
+  <!-- LEGEND                                                       -->
+  <!-- ============================================================ -->
+  <rect x="200" y="60" width="1450" height="28" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <line x1="215" y1="74" x2="250" y2="74" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)"/>
+  <text x="255" y="78" fill="#8b949e" font-size="8">Write path</text>
+  <line x1="310" y1="74" x2="345" y2="74" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)"/>
+  <text x="350" y="78" fill="#8b949e" font-size="8">Read path</text>
+  <line x1="405" y1="74" x2="440" y2="74" stroke="#ab47bc" stroke-width="2" marker-end="url(#aP)"/>
+  <text x="445" y="78" fill="#8b949e" font-size="8">Fan-out / Bg</text>
+  <line x1="510" y1="74" x2="545" y2="74" stroke="#00ACC1" stroke-width="2" marker-end="url(#aTeal)"/>
+  <text x="550" y="78" fill="#8b949e" font-size="8">Media</text>
+  <line x1="600" y1="74" x2="635" y2="74" stroke="#FF9800" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#aO)"/>
+  <text x="640" y="78" fill="#8b949e" font-size="8">Fallback</text>
+  <!-- shape legend -->
+  <rect x="720" y="67" width="18" height="12" rx="3" fill="none" stroke="#8b949e" stroke-width="1"/>
+  <text x="742" y="78" fill="#8b949e" font-size="8">Service</text>
+  <ellipse cx="800" cy="73" rx="10" ry="6" fill="none" stroke="#8b949e" stroke-width="1"/>
+  <text x="815" y="78" fill="#8b949e" font-size="8">DB</text>
+  <polygon points="860,67 873,73 860,79 847,73" fill="none" stroke="#8b949e" stroke-width="1"/>
+  <text x="878" y="78" fill="#8b949e" font-size="8">Cache</text>
+  <polygon points="930,67 950,67 945,79 925,79" fill="none" stroke="#8b949e" stroke-width="1"/>
+  <text x="955" y="78" fill="#8b949e" font-size="8">Queue</text>
+  <polygon points="1015,66 1028,70 1028,78 1015,82 1002,78 1002,70" fill="none" stroke="#8b949e" stroke-width="1"/>
+  <text x="1033" y="78" fill="#8b949e" font-size="8">Gateway</text>
+  <rect x="1090" y="67" width="18" height="12" rx="3" fill="none" stroke="#8b949e" stroke-width="1" stroke-dasharray="3,2"/>
+  <text x="1112" y="78" fill="#8b949e" font-size="8">Bg Worker</text>
+
+  <!-- ============================================================ -->
+  <!-- COL 1: CLIENT (x=40)                                        -->
+  <!-- ============================================================ -->
+  <rect x="40" y="240" width="100" height="60" rx="6" fill="#131d2b" stroke="#2196F3" stroke-width="2"/>
+  <rect x="65" y="300" width="50" height="10" rx="2" fill="#2196F3" opacity="0.4"/>
+  <rect x="55" y="310" width="70" height="4" rx="2" fill="#2196F3" opacity="0.3"/>
+  <text x="90" y="265" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Client</text>
+  <text x="90" y="280" text-anchor="middle" fill="#8b949e" font-size="7">Web / Mobile</text>
+
+  <!-- ============================================================ -->
+  <!-- COL 2: API GATEWAY (x=230)                                  -->
+  <!-- ============================================================ -->
+  <polygon points="280,230 330,215 380,230 380,290 330,305 280,290" fill="#1f1a10" stroke="#FF9800" stroke-width="2"/>
+  <text x="330" y="255" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">API Gateway</text>
+  <text x="330" y="268" text-anchor="middle" fill="#8b949e" font-size="7">auth · rate limit</text>
+  <text x="330" y="280" text-anchor="middle" fill="#8b949e" font-size="7">routing</text>
+
+  <!-- ============================================================ -->
+  <!-- COL 3: SERVICES (x=470)                                     -->
+  <!-- ============================================================ -->
+  <!-- Post Service -->
+  <rect x="470" y="140" width="160" height="55" rx="6" fill="#131f13" stroke="#4CAF50" stroke-width="2"/>
+  <line x1="480" y1="153" x2="498" y2="153" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <line x1="480" y1="158" x2="498" y2="158" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <line x1="480" y1="163" x2="498" y2="163" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <text x="555" y="165" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Post Service</text>
+  <text x="555" y="180" text-anchor="middle" fill="#8b949e" font-size="8">create post · return presigned URL</text>
+
+  <!-- Feed Service -->
+  <rect x="470" y="280" width="160" height="65" rx="6" fill="#0f1525" stroke="#1976D2" stroke-width="2"/>
+  <line x1="480" y1="293" x2="498" y2="293" stroke="#1976D2" stroke-width="1.5" opacity="0.5"/>
+  <line x1="480" y1="298" x2="498" y2="298" stroke="#1976D2" stroke-width="1.5" opacity="0.5"/>
+  <line x1="480" y1="303" x2="498" y2="303" stroke="#1976D2" stroke-width="1.5" opacity="0.5"/>
+  <text x="555" y="310" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Feed Service</text>
+  <text x="555" y="324" text-anchor="middle" fill="#8b949e" font-size="8">read ZSET · merge celebrities</text>
+  <text x="555" y="336" text-anchor="middle" fill="#8b949e" font-size="8">hydrate · cursor pagination</text>
+
+  <!-- Follow Service -->
+  <rect x="470" y="400" width="160" height="45" rx="6" fill="#131f13" stroke="#4CAF50" stroke-width="2"/>
+  <line x1="480" y1="413" x2="498" y2="413" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <line x1="480" y1="418" x2="498" y2="418" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <line x1="480" y1="423" x2="498" y2="423" stroke="#4CAF50" stroke-width="1.5" opacity="0.5"/>
+  <text x="555" y="425" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Follow Service</text>
+  <text x="555" y="438" text-anchor="middle" fill="#8b949e" font-size="8">follow / unfollow</text>
+
+  <!-- ============================================================ -->
+  <!-- COL 4: CACHES (x=730)                                       -->
+  <!-- ============================================================ -->
+
+  <!-- Redis Feed ZSET -->
+  <polygon points="810,155 900,125 990,155 900,185" fill="#1f1f10" stroke="#F9A825" stroke-width="2"/>
+  <text x="900" y="152" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">Redis Feed</text>
+  <text x="900" y="165" text-anchor="middle" fill="#8b949e" font-size="7">ZSET per user</text>
+
+  <!-- Feed ZSET detail -->
+  <rect x="1010" y="118" width="240" height="58" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <line x1="990" y1="150" x2="1010" y2="150" stroke="#30363d" stroke-width="1"/>
+  <text x="1020" y="135" fill="#F9A825" font-size="9" font-weight="bold">Precomputed Feed</text>
+  <text x="1020" y="148" fill="#c9d1d9" font-size="8" font-family="monospace">ZADD feed:{userId} {ts} {postId}</text>
+  <text x="1020" y="161" fill="#8b949e" font-size="7">Cap 200 via ZREMRANGEBYRANK · 2KB/user · 4TB @ 2B</text>
+
+  <!-- Redis Post Cache -->
+  <polygon points="810,290 900,260 990,290 900,320" fill="#1f1f10" stroke="#F9A825" stroke-width="2"/>
+  <text x="900" y="287" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">Post Cache</text>
+  <text x="900" y="300" text-anchor="middle" fill="#8b949e" font-size="7">replicated</text>
+
+  <!-- Post Cache detail -->
+  <rect x="1010" y="253" width="240" height="58" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <line x1="990" y1="285" x2="1010" y2="285" stroke="#30363d" stroke-width="1"/>
+  <text x="1020" y="270" fill="#F9A825" font-size="9" font-weight="bold">Replicated (not sharded) — hot-key safe</text>
+  <text x="1020" y="283" fill="#c9d1d9" font-size="8" font-family="monospace">GET post:{postId} → metadata JSON</text>
+  <text x="1020" y="296" fill="#8b949e" font-size="7">TTL 48h · LRU · all N nodes hold all data · LB round-robin</text>
+
+  <!-- ============================================================ -->
+  <!-- COL 4b: QUEUE (x=730, y=470)                                -->
+  <!-- ============================================================ -->
+  <polygon points="760,470 930,470 910,510 740,510" fill="#0f1a1f" stroke="#00ACC1" stroke-width="2"/>
+  <text x="835" y="488" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">SQS</text>
+  <text x="835" y="502" text-anchor="middle" fill="#8b949e" font-size="7">fan-out + delete events</text>
+
+  <!-- ============================================================ -->
+  <!-- COL 4c: BACKGROUND WORKERS (x=730, y=560)                   -->
+  <!-- ============================================================ -->
+
+  <!-- Fan-out Workers -->
+  <rect x="720" y="555" width="180" height="55" rx="6" fill="#150f20" stroke="#ab47bc" stroke-width="2" stroke-dasharray="6,3"/>
+  <circle cx="738" cy="573" r="8" fill="none" stroke="#ab47bc" stroke-width="1.5"/>
+  <circle cx="738" cy="573" r="3" fill="#ab47bc"/>
+  <text x="818" y="575" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Fan-out Workers</text>
+  <text x="818" y="590" text-anchor="middle" fill="#8b949e" font-size="7">query followers · ZADD to ZSETs</text>
+  <text x="818" y="602" text-anchor="middle" fill="#8b949e" font-size="7">skip inactive users + &gt;100K creators</text>
+
+  <!-- Media Processor -->
+  <rect x="720" y="650" width="180" height="50" rx="6" fill="#150f20" stroke="#ab47bc" stroke-width="2" stroke-dasharray="6,3"/>
+  <circle cx="738" cy="668" r="8" fill="none" stroke="#ab47bc" stroke-width="1.5"/>
+  <circle cx="738" cy="668" r="3" fill="#ab47bc"/>
+  <text x="818" y="670" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Media Processor</text>
+  <text x="818" y="685" text-anchor="middle" fill="#8b949e" font-size="7">resize · transcode · multi-variant</text>
+
+  <!-- ============================================================ -->
+  <!-- COL 5: DATABASES + STORAGE (x=1320)                         -->
+  <!-- ============================================================ -->
+
+  <!-- Post DB -->
+  <g transform="translate(1320, 120)">
+    <rect x="0" y="15" width="140" height="45" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <ellipse cx="70" cy="15" rx="70" ry="15" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <path d="M 0,60 A 70,15 0 0,0 140,60" fill="none" stroke="#8E24AA" stroke-width="2"/>
+    <text x="70" y="35" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Post DB</text>
+    <text x="70" y="48" text-anchor="middle" fill="#8b949e" font-size="7">DynamoDB</text>
+  </g>
+
+  <!-- Post DB detail -->
+  <rect x="1490" y="115" width="230" height="75" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <line x1="1460" y1="155" x2="1490" y2="155" stroke="#30363d" stroke-width="1"/>
+  <text x="1500" y="132" fill="#8E24AA" font-size="9" font-weight="bold">Posts Table</text>
+  <text x="1500" y="145" fill="#c9d1d9" font-size="8" font-family="monospace">PK: postId</text>
+  <text x="1500" y="158" fill="#c9d1d9" font-size="8" font-family="monospace">GSI: creatorId (PK) + createdAt (SK)</text>
+  <text x="1500" y="171" fill="#c9d1d9" font-size="8" font-family="monospace">caption, mediaS3Key, uploadStatus</text>
+  <text x="1500" y="184" fill="#8b949e" font-size="7">600GB/day · tiered: hot 90d + cold → S3</text>
+
+  <!-- Follow DB -->
+  <g transform="translate(1320, 280)">
+    <rect x="0" y="15" width="140" height="45" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <ellipse cx="70" cy="15" rx="70" ry="15" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <path d="M 0,60 A 70,15 0 0,0 140,60" fill="none" stroke="#8E24AA" stroke-width="2"/>
+    <text x="70" y="35" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">Follow DB</text>
+    <text x="70" y="48" text-anchor="middle" fill="#8b949e" font-size="7">DynamoDB</text>
+  </g>
+
+  <!-- Follow DB detail -->
+  <rect x="1490" y="275" width="240" height="75" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <line x1="1460" y1="315" x2="1490" y2="315" stroke="#30363d" stroke-width="1"/>
+  <text x="1500" y="292" fill="#8E24AA" font-size="9" font-weight="bold">Follow Table</text>
+  <text x="1500" y="305" fill="#c9d1d9" font-size="8" font-family="monospace">PK: followerId · SK: followedId</text>
+  <text x="1500" y="318" fill="#c9d1d9" font-size="8" font-family="monospace">GSI: followedId (PK) → followerId (SK)</text>
+  <text x="1500" y="331" fill="#c9d1d9" font-size="8" font-family="monospace">precomputed: boolean (hybrid flag)</text>
+  <text x="1500" y="344" fill="#8b949e" font-size="7">Bg job flips flag when follower count crosses 100K</text>
+
+  <!-- S3 -->
+  <g transform="translate(1320, 440)">
+    <rect x="0" y="15" width="140" height="45" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <ellipse cx="70" cy="15" rx="70" ry="15" fill="#1a1020" stroke="#8E24AA" stroke-width="2"/>
+    <path d="M 0,60 A 70,15 0 0,0 140,60" fill="none" stroke="#8E24AA" stroke-width="2"/>
+    <text x="70" y="35" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">S3</text>
+    <text x="70" y="48" text-anchor="middle" fill="#8b949e" font-size="7">photos · videos · variants</text>
+  </g>
+
+  <!-- S3 detail -->
+  <rect x="1490" y="440" width="230" height="55" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <line x1="1460" y1="470" x2="1490" y2="470" stroke="#30363d" stroke-width="1"/>
+  <text x="1500" y="457" fill="#8E24AA" font-size="9" font-weight="bold">Media Storage</text>
+  <text x="1500" y="470" fill="#c9d1d9" font-size="8">200TB/day · multipart upload · S3 event notification</text>
+  <text x="1500" y="483" fill="#8b949e" font-size="7">Glacier tiering for media &gt; 90 days</text>
+
+  <!-- CDN -->
+  <polygon points="1390,570 1430,555 1470,570 1470,600 1430,615 1390,600" fill="#1f1a10" stroke="#FF9800" stroke-width="2"/>
+  <text x="1430" y="587" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">CDN</text>
+  <text x="1430" y="600" text-anchor="middle" fill="#8b949e" font-size="7">CloudFront</text>
+
+  <!-- CDN detail -->
+  <rect x="1490" y="560" width="230" height="45" rx="4" fill="#161b22" stroke="#30363d" stroke-width="0.5"/>
+  <line x1="1470" y1="585" x2="1490" y2="585" stroke="#30363d" stroke-width="1"/>
+  <text x="1500" y="577" fill="#FF9800" font-size="9" font-weight="bold">Edge-cached media</text>
+  <text x="1500" y="590" fill="#c9d1d9" font-size="8">Multi-resolution · WebP · adaptive video · 24h TTL</text>
+
+  <!-- ============================================================ -->
+  <!-- WRITE PATH ARROWS (green)                                    -->
+  <!-- ============================================================ -->
+
+  <!-- Client → Gateway (write) -->
+  <path d="M 140,255 L 278,250" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)" fill="none"/>
+  <text x="195" y="245" fill="#4CAF50" font-size="7" font-style="italic">W1: POST /posts</text>
+
+  <!-- Gateway → Post Service -->
+  <path d="M 380,245 L 420,245 L 420,167 L 468,167" stroke="#4CAF50" stroke-width="2" marker-end="url(#aG)" fill="none"/>
+  <text x="425" y="210" fill="#4CAF50" font-size="7" font-style="italic">W2</text>
+
+  <!-- Post Service → Post DB -->
+  <path d="M 630,165 L 1318,155" stroke="#4CAF50" stroke-width="1.5" marker-end="url(#aG)" fill="none"/>
+  <text x="940" y="150" fill="#4CAF50" font-size="7" font-style="italic">W3: INSERT post (status=PENDING)</text>
+
+  <!-- Gateway → Follow Service -->
+  <path d="M 380,275 L 435,275 L 435,398" stroke="#4CAF50" stroke-width="1.5" marker-end="url(#aG)" fill="none"/>
+  <text x="440" y="350" fill="#4CAF50" font-size="7" font-style="italic">W4: PUT /follow</text>
+
+  <!-- Follow Service → Follow DB -->
+  <path d="M 630,422 L 1318,315" stroke="#4CAF50" stroke-width="1.5" marker-end="url(#aG)" fill="none"/>
+  <text x="940" y="380" fill="#4CAF50" font-size="7" font-style="italic">W5: INSERT follow</text>
+
+  <!-- ============================================================ -->
+  <!-- MEDIA UPLOAD PATH (teal)                                     -->
+  <!-- ============================================================ -->
+
+  <!-- Client → S3 (presigned upload) — goes below main flow -->
+  <path d="M 90,314 L 90,620 L 400,620 L 400,480 L 1318,480" stroke="#00ACC1" stroke-width="1.5" marker-end="url(#aTeal)" fill="none"/>
+  <text x="600" y="615" fill="#00ACC1" font-size="7" font-style="italic">M1: upload media via presigned URL (multipart chunked)</text>
+
+  <!-- S3 event → Media Processor -->
+  <path d="M 1320,490 L 1280,490 L 1280,675 L 902,675" stroke="#ab47bc" stroke-width="1.5" marker-end="url(#aP)" fill="none"/>
+  <text x="1100" y="668" fill="#ab47bc" font-size="7" font-style="italic">M2: S3 event notification</text>
+
+  <!-- Media Processor → S3 (write variants) -->
+  <path d="M 900,660 L 1300,660 L 1300,490 L 1318,490" stroke="#00ACC1" stroke-width="1.2" marker-end="url(#aTeal)" fill="none"/>
+  <text x="1120" y="653" fill="#00ACC1" font-size="6" font-style="italic">M3: write variants</text>
+
+  <!-- Media Processor → Post DB (mark COMPLETE + enqueue) -->
+  <path d="M 900,650 L 960,650 L 960,490 L 758,490" stroke="#ab47bc" stroke-width="1.5" marker-end="url(#aP)" fill="none"/>
+  <text x="860" y="520" fill="#ab47bc" font-size="7" font-style="italic">M4: mark COMPLETE → enqueue fan-out</text>
+
+  <!-- Client → CDN (media download) — separate path below -->
+  <path d="M 140,285 L 170,285 L 170,590 L 1388,590" stroke="#00ACC1" stroke-width="1.5" marker-end="url(#aTeal)" fill="none"/>
+  <text x="600" y="585" fill="#00ACC1" font-size="7" font-style="italic">M5: download media via CDN edge</text>
+
+  <!-- CDN → S3 (origin fetch, dashed) -->
+  <path d="M 1430,555 L 1430,510 L 1390,510 L 1390,500 L 1360,500" stroke="#FF9800" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#aO)" fill="none"/>
+  <text x="1370" y="535" fill="#FF9800" font-size="6" font-style="italic">origin fetch</text>
+
+  <!-- ============================================================ -->
+  <!-- FAN-OUT PATH (purple)                                        -->
+  <!-- ============================================================ -->
+
+  <!-- SQS → Fan-out Workers -->
+  <line x1="835" y1="510" x2="835" y2="553" stroke="#ab47bc" stroke-width="2" marker-end="url(#aP)"/>
+  <text x="845" y="537" fill="#ab47bc" font-size="7" font-style="italic">W6: consume</text>
+
+  <!-- Fan-out Workers → Follow DB (get followers via GSI) -->
+  <path d="M 900,580 L 1270,580 L 1270,330 L 1318,330" stroke="#ab47bc" stroke-width="1.5" marker-end="url(#aP)" fill="none"/>
+  <text x="1100" y="573" fill="#ab47bc" font-size="7" font-style="italic">W7: query followers (GSI)</text>
+
+  <!-- Fan-out Workers → Redis Feed ZSET -->
+  <path d="M 810,555 L 810,530 L 690,530 L 690,160 L 808,160" stroke="#ab47bc" stroke-width="2" marker-end="url(#aP)" fill="none"/>
+  <text x="695" y="350" fill="#ab47bc" font-size="7" font-style="italic">W8: ZADD feed:{userId}</text>
+
+  <!-- ============================================================ -->
+  <!-- READ PATH ARROWS (blue)                                      -->
+  <!-- ============================================================ -->
+
+  <!-- Client → Gateway (read) -->
+  <path d="M 140,275 L 278,270" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)" fill="none"/>
+  <text x="195" y="278" fill="#42a5f5" font-size="7" font-style="italic">R1: GET /feed</text>
+
+  <!-- Gateway → Feed Service -->
+  <path d="M 380,270 L 420,270 L 420,310 L 468,310" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)" fill="none"/>
+  <text x="425" y="296" fill="#42a5f5" font-size="7" font-style="italic">R2</text>
+
+  <!-- Feed Service → Redis Feed ZSET -->
+  <path d="M 630,300 L 670,300 L 670,165 L 808,165" stroke="#42a5f5" stroke-width="2" marker-end="url(#aB)" fill="none"/>
+  <text x="675" y="235" fill="#42a5f5" font-size="7" font-style="italic">R3: ZREVRANGEBYSCORE</text>
+
+  <!-- Feed Service → Post Cache (hydrate) -->
+  <path d="M 630,310 L 660,310 L 660,290 L 808,290" stroke="#42a5f5" stroke-width="1.5" marker-end="url(#aB)" fill="none"/>
+  <text x="715" y="300" fill="#42a5f5" font-size="7" font-style="italic">R4: batch GET post:{id}</text>
+
+  <!-- Post Cache miss → Post DB (fallback, dashed) -->
+  <path d="M 990,280 L 1260,280 L 1260,165 L 1318,165" stroke="#FF9800" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#aO)" fill="none"/>
+  <text x="1120" y="273" fill="#FF9800" font-size="7" font-style="italic">R5: cache miss → BatchGetItem</text>
+
+  <!-- Feed Service → Post DB (celebrity fan-out-on-read) -->
+  <path d="M 630,330 L 650,330 L 650,400 L 1260,400 L 1260,175 L 1318,175" stroke="#42a5f5" stroke-width="1.2" marker-end="url(#aB)" fill="none"/>
+  <text x="850" y="410" fill="#42a5f5" font-size="7" font-style="italic">R6: celebrity posts (fan-out-on-read path via GSI)</text>
+
+  <!-- ============================================================ -->
+  <!-- BOTTOM PANEL                                                 -->
+  <!-- ============================================================ -->
+  <line x1="30" y1="730" x2="1820" y2="730" stroke="#30363d" stroke-width="0.5"/>
+
+  <text x="30" y="755" fill="#fff" font-size="11" font-weight="bold">Key Design Decisions</text>
+  <text x="30" y="775" fill="#c9d1d9" font-size="8">① <tspan fill="#F9A825">Hybrid fan-out</tspan> — precompute for creators &lt;100K followers (fan-out-on-write via workers), merge at read time for celebrities &gt;100K (fan-out-on-read via GSI). Per-account, not system-wide.</text>
+  <text x="30" y="790" fill="#c9d1d9" font-size="8">② <tspan fill="#F9A825">Replicated post cache (not sharded)</tspan> — viral post traffic spreads across all N Redis instances via LB. No hot-key problem. ~800GB capacity sufficient for 48h of posts.</text>
+  <text x="30" y="805" fill="#c9d1d9" font-size="8">③ <tspan fill="#F9A825">SQS direct enqueue (not CDC)</tspan> — single downstream consumer (fan-out workers). Outbox pattern for crash safety. CDC justified only when multiple consumers need same event.</text>
+  <text x="30" y="820" fill="#c9d1d9" font-size="8">④ <tspan fill="#F9A825">Presigned URL + multipart upload</tspan> — client uploads directly to S3; Post Service never touches media bytes. S3 event triggers Media Processor → status update → fan-out enqueue.</text>
+  <text x="30" y="835" fill="#c9d1d9" font-size="8">⑤ <tspan fill="#F9A825">Precomputed flag on Follow table</tspan> — Feed Service knows which followees are celebrities without extra queries. Bg job flips flag when follower count crosses threshold.</text>
+  <text x="30" y="850" fill="#c9d1d9" font-size="8">⑥ <tspan fill="#F9A825">Inactive user optimization</tspan> — only fan out to active users (opened app in last 7d). Inactive users get fan-out-on-read on return. 10× write reduction (~3.5M → ~350K writes/sec).</text>
+  <text x="30" y="865" fill="#c9d1d9" font-size="8">⑦ <tspan fill="#F9A825">CDN + multi-resolution variants</tspan> — Media Processor generates WebP, thumbnails, adaptive video bitrates. CDN edge-caches 24h. Offloads 99%+ media reads from S3.</text>
+  <text x="30" y="880" fill="#c9d1d9" font-size="8">⑧ <tspan fill="#F9A825">Delete/edit propagation</tspan> — Deletes: immediate read-time filter (hydration skips deleted posts) + eventual ZREM fan-out. Edits: invalidate post cache only, zero fan-out. Unfollow: lazy cleanup.</text>
+
+  <line x1="30" y1="895" x2="1820" y2="895" stroke="#30363d" stroke-width="0.5"/>
+
+  <text x="30" y="920" fill="#fff" font-size="11" font-weight="bold">Scalability (peak: 100K feed reads/sec)</text>
+  <text x="30" y="940" fill="#c9d1d9" font-size="8"><tspan fill="#81c784" font-weight="bold">Post Service:</tspan> ~3.5K writes/sec → stateless, horizontal · <tspan fill="#81c784" font-weight="bold">Feed Service:</tspan> ~100K reads/sec → stateless, horizontal</text>
+  <text x="30" y="955" fill="#c9d1d9" font-size="8"><tspan fill="#81c784" font-weight="bold">Redis Feed ZSET:</tspan> sharded by userId (even distribution) · <tspan fill="#81c784" font-weight="bold">Redis Post Cache:</tspan> replicated N nodes (hot-key safe) · Sentinel + AOF for durability</text>
+  <text x="30" y="970" fill="#c9d1d9" font-size="8"><tspan fill="#81c784" font-weight="bold">Fan-out Workers:</tspan> ~350K writes/sec (with inactive optimization) · fleet auto-scales with queue depth · <tspan fill="#81c784" font-weight="bold">SQS:</tspan> managed, auto-scales</text>
+  <text x="30" y="985" fill="#c9d1d9" font-size="8"><tspan fill="#81c784" font-weight="bold">Post DB:</tspan> DynamoDB auto-scales · GSI for celebrity reads · tiered storage (hot 90d / cold S3) · <tspan fill="#81c784" font-weight="bold">CDN:</tspan> offloads 99%+ media reads</text>
+
+  <line x1="30" y1="1000" x2="1820" y2="1000" stroke="#30363d" stroke-width="0.5"/>
+
+  <text x="30" y="1025" fill="#fff" font-size="11" font-weight="bold">Design Evolution</text>
+  <text x="30" y="1045" fill="#ef5350" font-size="8">V0: Fan-out on Read — Feed Service queries Follow + Post tables per request. 100M index lookups/sec at scale. Unworkable beyond toy scale.</text>
+  <text x="30" y="1060" fill="#FF9800" font-size="8">V1: Fan-out on Write — Async workers precompute all feeds to Redis ZSETs. Fast reads, but 90M+ writes for celebrity posts. Write amplification kills it.</text>
+  <text x="30" y="1075" fill="#F9A825" font-size="8">V2: Hybrid Fan-out — Precompute for &lt;100K followers, read-time merge for celebrities. Bounded write amp + fast reads for 99%+ users.</text>
+  <text x="30" y="1090" fill="#81c784" font-size="8">V3 (Final): + Replicated post cache (hot-key safe) + inactive user skip (10× write reduction) + presigned media upload + CDN multi-res + lazy delete/unfollow.</text>
+
+  <line x1="30" y1="1105" x2="1820" y2="1105" stroke="#30363d" stroke-width="0.5"/>
+
+  <text x="30" y="1130" fill="#fff" font-size="11" font-weight="bold">Cross-Area Connections</text>
+  <text x="30" y="1150" fill="#c9d1d9" font-size="8"><tspan fill="#42a5f5">Area 5 (WhatsApp):</tspan> Adaptive fan-out — per-user channels for 1:1, per-chat for large groups. Same per-entity hybrid principle as celebrity threshold.</text>
+  <text x="30" y="1165" fill="#c9d1d9" font-size="8"><tspan fill="#42a5f5">Area 7 (Leaderboard) + Area 2 (News Aggregator):</tspan> Redis ZSET ZADD + ZREVRANGE pattern reused for feeds, leaderboards, article caches.</text>
+  <text x="30" y="1180" fill="#c9d1d9" font-size="8"><tspan fill="#42a5f5">Area 2 (News Aggregator):</tspan> CDC used there for multiple consumers (Feed Gen + ES + Notifications). Here SQS suffices — single consumer. Decision rule: 1 consumer → enqueue, N consumers → CDC.</text>
+  <text x="30" y="1195" fill="#c9d1d9" font-size="8"><tspan fill="#42a5f5">Area 23 (Contention):</tspan> Replicated post cache = same principle as News Aggregator's replicated feed ZSET for breaking-news spike. Replication for throughput, sharding for capacity.</text>
+  <text x="30" y="1210" fill="#c9d1d9" font-size="8"><tspan fill="#42a5f5">Area 17 (Blobs) + Area 6 (YouTube):</tspan> Presigned URL + multipart upload + CDN + media variants. Same pipeline for any media-heavy system.</text>
+  <text x="30" y="1225" fill="#c9d1d9" font-size="8"><tspan fill="#42a5f5">Area 10 (Ad Click) + Area 11 (Wallet):</tspan> Hot-key scatter (suffix sharding) works for predictable hotness; replicated cache works for unpredictable virality. Know which to use when.</text>
+  <text x="30" y="1240" fill="#c9d1d9" font-size="8"><tspan fill="#42a5f5">Area 11 (Payments) vs this:</tspan> Consistency = cost of stale read. Feed staleness costs nothing (user doesn't notice 60s delay). Payment staleness costs money. Same principle, opposite posture.</text>
+
+  <!-- ============================================================ -->
+  <!-- APIs                                                         -->
+  <!-- ============================================================ -->
+  <line x1="30" y1="1255" x2="1820" y2="1255" stroke="#30363d" stroke-width="0.5"/>
+  <text x="30" y="1280" fill="#fff" font-size="11" font-weight="bold">API Summary</text>
+  <text x="30" y="1300" fill="#c9d1d9" font-size="8" font-family="monospace">POST /posts {caption, contentType}        → 201 {postId, presignedUrl?}         POST /follows {followedId}  → 200 OK</text>
+  <text x="30" y="1315" fill="#c9d1d9" font-size="8" font-family="monospace">GET  /feed?cursor={lastPostId}&amp;limit=20  → 200 {posts[], nextCursor}          DELETE /posts/{postId}       → 200 OK (triggers ZREM fan-out)</text>
+
+</svg>
+</body>
+</html>
